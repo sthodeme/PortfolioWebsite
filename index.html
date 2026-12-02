@@ -182,7 +182,24 @@
       font-size: 1.35rem;
       color: var(--col-text-muted);
       line-height: 1.7;
-      margin-bottom: 2rem;
+      margin-bottom: 0.85rem;
+    }
+    .hero-focus {
+      list-style: none;
+      margin: 0 0 2rem;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .hero-focus li {
+      font-size: 15px;
+      color: var(--col-text-muted);
+      line-height: 1.55;
+    }
+    .hero-focus li::before {
+      content: "•  ";
+      color: var(--col-text-faint);
     }
     .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
@@ -306,6 +323,7 @@
       <span class="eyebrow-text">Product Manager · AI Solutions Developer · Individual Contributor</span>
     </div>
     <p class="hero-tagline fade-up delay-1" id="hero-tagline"></p>
+    <ul class="hero-focus fade-up delay-1" id="hero-focus"></ul>
     <div class="hero-actions fade-up delay-2">
       <a href="portfolio/index.html" class="btn btn-primary">
         <i class="ti ti-layout-grid" aria-hidden="true"></i> View portfolio
@@ -399,6 +417,16 @@
   buildFooter(owner);
 
   document.getElementById('hero-tagline').textContent = owner.tagline;
+  const focusList = document.getElementById('hero-focus');
+  if (owner.focus && owner.focus.length) {
+    focusList.replaceChildren(...owner.focus.map(item => {
+      const li = document.createElement('li');
+      li.textContent = item;
+      return li;
+    }));
+  } else {
+    focusList.remove();
+  }
   document.getElementById('hero-li-btn').href = owner.socials.linkedin;
 
   // Fact pills (no box, no GitHub)
