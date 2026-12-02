@@ -3,7 +3,7 @@
     "slug": "pm-studio",
     "title": "PM Studio",
     "status": "mvp",
-    "tagline": "A local workspace that walks a product from discovery to launch, with Claude doing the drafting and critiquing at every stage.",
+    "tagline": "A local workspace that supports the end-to-end product lifecycle, from discovery to launch. AI-assisted with Claude, while product direction, decisions and validation remain firmly in the hands of the Product Manager.",
     "tags": [
       "Product Management",
       "Anthropic Claude",
