@@ -34,7 +34,7 @@
   {
     "slug": "hr-assistant",
     "title": "HR Agent",
-    "status": "development",
+    "status": "mvp",
     "tagline": "Agentic AI-powered HR assistant for employees and managers.",
     "tags": ["AI", "n8n", "LLM", "Anthropic Claude", "Docker"],
     "featured": true,
