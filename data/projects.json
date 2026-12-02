@@ -1,21 +1,5 @@
 [
   {
-    "slug": "kollegio-mvp",
-    "title": "Kollegio: MVP plan",
-    "status": "planning",
-    "tagline": "An HR agent for small German start-ups: employees report leave, sickness and hours in a chat, the CEO approves, and the tax firm gets one clean monthly report.",
-    "tags": [
-      "Product Management",
-      "AI agent",
-      "Anthropic Claude",
-      "Next.js",
-      "Docker",
-      "Figma"
-    ],
-    "featured": true,
-    "order": 1
-  },
-  {
     "slug": "pm-studio",
     "title": "PM Studio",
     "status": "mvp",
@@ -27,6 +11,22 @@
       "Node.js",
       "Confluence",
       "Jira"
+    ],
+    "featured": true,
+    "order": 1
+  },
+  {
+    "slug": "kollegio-mvp",
+    "title": "Kollegio: MVP plan",
+    "status": "mvp",
+    "tagline": "An HR agent for small German start-ups: employees report leave, sickness and hours in a chat, the CEO approves, and the tax firm gets one clean monthly report.",
+    "tags": [
+      "Product Management",
+      "AI agent",
+      "Anthropic Claude",
+      "Next.js",
+      "Docker",
+      "Figma"
     ],
     "featured": true,
     "order": 2

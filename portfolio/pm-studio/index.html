@@ -143,6 +143,10 @@
       border-left: 2px solid var(--col-accent);
       border-radius: 0 var(--radius-md) var(--radius-md) 0;
     }
+    .project-description a {
+      color: var(--col-accent);
+      font-weight: 500;
+    }
 
     /* Restricted */
     .restricted-section { margin-top: 2rem; }
@@ -244,7 +248,12 @@ const slug = (() => {
   document.getElementById('project-badge').innerHTML = statusBadge(project.status);
   document.getElementById('project-title').textContent = project.title;
   document.getElementById('project-tagline').textContent = project.tagline;
-  document.getElementById('project-description').textContent = project.description;
+  const description = document.getElementById('project-description');
+  description.textContent = project.description;
+  description.insertAdjacentHTML(
+    'beforeend',
+    '<br><br>Here is a <a href="https://lnkd.in/p/eXWPemdh" target="_blank" rel="noopener">preview</a> video of the PM Studio'
+  );
 
   // Actions
   const actions = [];
