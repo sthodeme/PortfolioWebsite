@@ -17,7 +17,7 @@
   },
   {
     "slug": "kollegio-mvp",
-    "title": "Kollegio: MVP plan",
+    "title": "Kollegio: Built for Startup CEOs",
     "status": "mvp",
     "tagline": "An HR agent for small German start-ups: employees report leave, sickness and hours in a chat, the CEO approves, and the tax firm gets one clean monthly report.",
     "tags": [
@@ -33,7 +33,7 @@
   },
   {
     "slug": "hr-assistant",
-    "title": "HR Assistant",
+    "title": "HR Agent",
     "status": "development",
     "tagline": "Agentic AI-powered HR assistant for employees and managers.",
     "tags": ["AI", "n8n", "LLM", "Anthropic Claude", "Docker"],
