@@ -102,5 +102,14 @@
     "tags": ["LLM", "VML", "CV", "Edge AI"],
     "featured": true,
     "order": 10
+  },
+  {
+    "slug": "cv-measure",
+    "title": "Box Measure Live",
+    "status": "mvp",
+    "tagline": "Point a phone or webcam at a printed marker sheet and read a box's length, width and height live.",
+    "tags": ["Computer Vision", "JavaScript", "Webcam"],
+    "featured": true,
+    "order": 11
   }
 ]
