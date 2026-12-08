@@ -65,8 +65,8 @@ header h1 span{background:var(--tape);color:var(--tapeInk);padding:2px 6px;borde
   <canvas id="loupe" width="300" height="300"></canvas>
   <div id="banner"></div>
   <button class="btn" id="bFull" aria-label="Full screen">Full screen</button>
-  <div class="float" id="liveBtns"><button class="btn pri" id="bCap">Capture empty sheet</button><button class="btn" id="bFreeze">Freeze &amp; tap corners</button></div>
-  <div class="float" id="frozenBtns" style="display:none"><button class="btn pri" id="bBack">Back to live</button></div>
+  <div class="float" id="liveBtns"><button class="btn pri" id="bCap">Capture empty sheet</button><button class="btn" id="bFreeze">Freeze &amp; tap corners</button><button class="btn" id="bSave1">Save picture</button></div>
+  <div class="float" id="frozenBtns" style="display:none"><button class="btn pri" id="bBack">Back to live</button><button class="btn" id="bSave2">Save picture</button></div>
   <div class="zoombar" id="zoombar"><button class="btn" id="zin" aria-label="Zoom in">+</button><button class="btn" id="zout" aria-label="Zoom out">&minus;</button><button class="btn" id="zfit">Fit</button></div>
   <div id="toast"></div>
 </div>
@@ -1695,7 +1695,7 @@ function renderScene(g, w, h, cam, opt) {
 const $ = id => document.getElementById(id);
 const det = new AR.Detector({ dictionaryName: 'ARUCO_MIP_36h12', maxHammingDistance: 4 });
 const st = { k: 1, fHist: [], fLock: 0, fDefault: 0.8 };
-const cv = $('cv'), ctx = cv.getContext('2d'), view = $('view');
+const cv = $('cv'), view = $('view'); let ctx = cv.getContext('2d'), U = 1;
 const proc = document.createElement('canvas'), pg = proc.getContext('2d', { willReadFrequently: true });
 let miss = 0, nFit = 0, views = [], mode = 'idle', source = null, liveSource = 'demo', curIm = null, track = null, ref = null, fits = [], boxP = null, boxQ = 0, busy = false, lastProc = 0, frameSrc = null;
 let dpr = 1;
@@ -1798,7 +1798,7 @@ function drawLive() {
 function overlay(tr, S, lw) {
   const kk = st.k, W = SHEET.W * kk, H = SHEET.H * kk;
   // sheet outline
-  ctx.setLineDash([8, 6]); ctx.strokeStyle = '#f2b705'; ctx.lineWidth = 2 * lw; ctx.beginPath();
+  ctx.setLineDash([8 * U, 6 * U]); ctx.strokeStyle = '#f2b705'; ctx.lineWidth = 2 * lw; ctx.beginPath();
   [[0, 0], [W, 0], [W, H], [0, H]].forEach((p, i) => { const q = S(applyH(tr.Hw, p)); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
   // markers
   ctx.strokeStyle = '#17a589'; ctx.lineWidth = 1.5 * lw;
@@ -1806,17 +1806,27 @@ function overlay(tr, S, lw) {
   // axes from sheet origin
   const o = S(project(tr.pose, [0, 0, 0])), ax = [[60, 0, 0, '#e4572e'], [0, 60, 0, '#2e86de'], [0, 0, 60, '#17a589']];
   ctx.lineWidth = 3 * lw; for (const a of ax) { const q = S(project(tr.pose, a)); ctx.strokeStyle = a[3]; ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
-  if (boxP && fits.length) drawBox(tr, S, boxP, lw, true);
+  if (boxP && fits.length && !(mode === 'frozen' && still.items.some(it => it.kind === 'box'))) drawBox(tr, S, boxP, lw, autoVals());
 }
-function drawBox(tr, S, p, lw, label) {
-  const P = boxCorners(p).map(X => S(project(tr.pose, X))), E = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+function edgeLabel(A, B, txt, cen, rough) { // value pill beside edge A-B, pushed away from the box centre
+  ctx.font = `600 ${15 * U}px "Barlow Condensed",sans-serif`; const w = ctx.measureText(txt).width + 10 * U, h = 20 * U;
+  const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
+  let nx = -(B[1] - A[1]) / L, ny = (B[0] - A[0]) / L; if (nx * (m[0] - cen[0]) + ny * (m[1] - cen[1]) < 0) { nx = -nx; ny = -ny; }
+  const off = 5 * U + Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2, x = m[0] + nx * off, y = m[1] + ny * off;
+  ctx.fillStyle = rough ? 'rgba(70,70,70,.75)' : 'rgba(17,17,17,.82)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 4 * U); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + U); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+}
+function autoVals() { return [3, 4, 5].map(i => med(fits.map(p => p[i]))); }
+function drawBox(tr, S, p, lw, vals) {
+  const proj = boxCorners(p).map(X => project(tr.pose, X)), P = proj.map(q => S(q)), E = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
   ctx.fillStyle = 'rgba(232,62,140,.18)'; ctx.beginPath(); [4, 5, 6, 7].forEach((i, j) => j ? ctx.lineTo(P[i][0], P[i][1]) : ctx.moveTo(P[i][0], P[i][1])); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#e83e8c'; ctx.lineWidth = 2.5 * lw; ctx.beginPath(); for (const [a, b] of E) { ctx.moveTo(P[a][0], P[a][1]); ctx.lineTo(P[b][0], P[b][1]); } ctx.stroke();
-  if (label) {
-    const top = P.slice(4).reduce((a, b) => a[1] < b[1] ? a : b), txt = (mode === 'live' && views.length < 3 ? '≈ ' : '') + `${$('dL').textContent} × ${$('dW').textContent} × ${$('dH').textContent} mm`;
-    ctx.font = '600 15px "Barlow Condensed",sans-serif'; const w = ctx.measureText(txt).width + 12;
-    ctx.fillStyle = '#111b'; ctx.beginPath(); ctx.roundRect(top[0] - w / 2, top[1] - 32, w, 22, 5); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(txt, top[0], top[1] - 16); ctx.textAlign = 'start';
-  }
+  if (!vals) return;
+  // label the three edges that meet at the bottom corner nearest the camera
+  let c = 0; for (let i = 1; i < 4; i++) if (proj[i][2] < proj[c][2]) c = i;
+  const nL = [1, 0, 3, 2][c], nW = [3, 2, 1, 0][c], cen = P.reduce((s, q) => [s[0] + q[0] / 8, s[1] + q[1] / 8], [0, 0]);
+  const rough = mode === 'live' && views.length < 3, f = x => (rough ? '≈' : '') + x.toFixed(0);
+  edgeLabel(P[c], P[nL], f(vals[0]), cen, rough); edgeLabel(P[c], P[nW], f(vals[1]), cen, rough); edgeLabel(P[c], P[c + 4], f(vals[2]), cen, rough);
 }
 function loop(t) {
   if (mode !== 'live') return; requestAnimationFrame(loop);
@@ -1947,8 +1957,8 @@ function tapUI() {
 }
 $('tapRes').addEventListener('click', e => { const i = e.target.dataset.i; if (i == null) return; still.items.splice(+i, 1); tapUI(); drawFrozen(); });
 $('tapRes').addEventListener('change', e => { const c = e.target; if (c.dataset.b == null) return; still.items[+c.dataset.b].top[+c.dataset.k] = c.checked; tapUI(); drawFrozen(); });
-function dot(p, col, r = 5) { const [x, y] = toS(p); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000a'; ctx.stroke(); }
-function seg(a, b, col, w) { const A = toS(a), B = toS(b); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
+function dot(p, col, r = 5) { const [x, y] = toS(p); r *= U; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000a'; ctx.stroke(); }
+function seg(a, b, col, w) { const A = toS(a), B = toS(b); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.strokeStyle = col; ctx.lineWidth = w * U; ctx.stroke(); }
 function drawFrozen() {
   if (mode !== 'frozen') return; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#0c0d0f'; ctx.fillRect(0, 0, view.clientWidth, view.clientHeight);
   ctx.imageSmoothingEnabled = Z < 2; ctx.drawImage(still.img, OX, OY, still.w * Z, still.h * Z);
@@ -1957,8 +1967,14 @@ function drawFrozen() {
   still.items.forEach((it, i) => {
     const col = it.kind === 'box' ? '#e83e8c' : '#b45cd6', p = it.p;
     if (it.kind === 'box') { seg(p[0], p[1], col, 3); seg(p[0], p[2], col, 3); seg(p[1], p[3], col, 3); } else seg(p[0], p[1], col, 3);
-    p.forEach((q, j) => { dot(q, col); if (it.kind === 'box') { const s = toS(q); ctx.font = '600 13px Barlow,sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(labels[j], s[0] + 8, s[1] - 8); } });
+    p.forEach((q, j) => { dot(q, col); if (it.kind === 'box' && !exporting) { const s = toS(q); ctx.font = '600 13px Barlow,sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(labels[j], s[0] + 8, s[1] - 8); } });
+    if (p.length === (it.kind === 'box' ? 4 : 2)) {
+      const v = measure(it, q => q), S = p.map(toS), cen = S.reduce((s, q) => [s[0] + q[0] / S.length, s[1] + q[1] / S.length], [0, 0]);
+      if (it.kind === 'box') { edgeLabel(S[0], S[2], v.L.toFixed(1), cen); edgeLabel(S[1], S[3], v.W.toFixed(1), cen); edgeLabel(S[0], S[1], v.H.toFixed(1), cen); }
+      else edgeLabel(S[0], S[1], v.H.toFixed(1), [S[0][0] - 40 * U, (S[0][1] + S[1][1]) / 2]);
+    }
   });
+  if (exporting) return;
   const col = still.tool === 'box' ? '#e83e8c' : '#b45cd6'; still.pend.forEach(q => dot(q, col));
   if (ptr && ptr.ip) dot(ptr.ip, '#fff', 3);
 }
@@ -1996,6 +2012,35 @@ cv.addEventListener('wheel', e => { if (mode !== 'frozen') return; e.preventDefa
 function zoomAt(sx, sy, f) { const nz = Math.min(40, Math.max(.05, Z * f)); f = nz / Z; Z = nz; OX = sx - (sx - OX) * f; OY = sy - (sy - OY) * f; drawFrozen(); }
 $('zin').onclick = () => zoomAt(view.clientWidth / 2, view.clientHeight / 2, 1.4); $('zout').onclick = () => zoomAt(view.clientWidth / 2, view.clientHeight / 2, 1 / 1.4); $('zfit').onclick = () => { fitView(); drawFrozen(); };
 document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if ((e.ctrlKey || e.metaKey) && e.key === 'z' && mode === 'frozen') { e.preventDefault(); $('tUndo').onclick(); } if (e.key === 'Escape' && mode === 'frozen') { still.pend = []; tapUI(); drawFrozen(); } });
+
+// ---------- save the view as a picture ----------
+let exporting = false;
+function stamp(g, w, h) {
+  let txt = '';
+  if (mode === 'frozen') { const b = still.items.filter(it => it.kind === 'box').pop(); if (b) { const v = measure(b, q => q); txt = `Box ${v.L.toFixed(1)} × ${v.W.toFixed(1)} × ${v.H.toFixed(1)} mm (tapped)`; } }
+  if (!txt && fits.length) { const v = autoVals(); txt = `Box ${v.map(x => x.toFixed(0)).join(' × ')} mm (${views.length >= 3 ? 'automatic, locked' : 'automatic, rough'})`; }
+  const d = new Date(), p = n => String(n).padStart(2, '0'), when = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  const line = (txt ? txt + '  ·  ' : '') + when + '  ·  Box Measure Live';
+  g.font = `600 ${16 * U}px "Barlow Condensed",sans-serif`; const tw = g.measureText(line).width;
+  g.fillStyle = 'rgba(17,17,17,.8)'; g.fillRect(0, h - 30 * U, Math.min(w, tw + 24 * U), 30 * U); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(line, 12 * U, h - 15 * U); g.textBaseline = 'alphabetic';
+}
+function savePicture() {
+  let w, h, el; if (mode === 'frozen') { el = still.img; w = still.w; h = still.h; } else { const s = frameSrc(); if (!s || !s.w || !curIm) { toast('Nothing to save yet.'); return; } el = s.el; w = s.w; h = s.h; }
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  const keep = { ctx, U, Z, OX, OY, dpr }; ctx = g; U = Math.max(1, w / 900); exporting = true;
+  try {
+    if (mode === 'frozen') { Z = 1; OX = 0; OY = 0; dpr = 1; drawFrozen(); }
+    else { g.drawImage(el, 0, 0, w, h); if (track) { const k = w / curIm.width; overlay(track, q => [q[0] * k, q[1] * k], U); } }
+    stamp(g, w, h);
+  } finally { ({ ctx, U, Z, OX, OY, dpr } = keep); exporting = false; }
+  const d = new Date(), p = n => String(n).padStart(2, '0'), name = `box-measure-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+  c.toBlob(b => {
+    if (!b) { toast('Could not create the picture.'); return; }
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Picture saved to your downloads.'); }
+    catch (e) { toast('Saving is blocked here. It works in the standalone file.'); }
+  }, 'image/jpeg', 0.92);
+}
+$('bSave1').onclick = savePicture; $('bSave2').onclick = savePicture;
 
 // ---------- printable sheet ----------
 $('bSheet').onclick = () => {
