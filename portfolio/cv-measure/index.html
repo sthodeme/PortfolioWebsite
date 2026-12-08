@@ -16,15 +16,15 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6f6f4,#131518);--panel:light-dark(#fff,#1c1f23);--ink:light-dark(#16181b,#eef0f2);--mute:light-dark(#5d636b,#9aa2ab);--line:light-dark(#dfe1e4,#2c3137);--tape:#f2b705;--tapeInk:#1a1400;--ok:#17a589;--bad:#e4572e;--box:#e83e8c;--hgt:#b45cd6}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-.app{display:grid;grid-template-columns:minmax(0,1fr) 370px;grid-template-rows:auto minmax(0,1fr);height:100%}
-header{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.app{display:block}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
 header h1{font:700 22px/1 "Barlow Condensed",sans-serif;margin:0 8px 0 2px}
 header h1 span{background:var(--tape);color:var(--tapeInk);padding:2px 6px;border-radius:4px;margin-right:6px}
 .btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
@@ -36,21 +36,23 @@ header h1 span{background:var(--tape);color:var(--tapeInk);padding:2px 6px;borde
 .spacer{flex:1}
 #chip{font-size:13px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 #chip.ok{color:var(--ok);border-color:var(--ok)}
-.view{position:relative;overflow:hidden;background:#0c0d0f;touch-action:none}
+.view{position:relative;overflow:hidden;background:#0c0d0f;touch-action:none;height:calc(100vh - var(--hh,57px));height:calc(100dvh - var(--hh,57px));min-height:260px}
+.view:fullscreen{height:100vh;height:100dvh}
 #cv{position:absolute;inset:0;width:100%;height:100%}
 #loupe{position:absolute;top:10px;left:10px;width:150px;height:150px;border-radius:50%;border:3px solid var(--tape);box-shadow:0 4px 18px #0006;display:none;pointer-events:none;background:#000}
-#banner{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#111d;color:#fff;padding:7px 14px;border-radius:8px;font-size:14px;max-width:92%;text-align:center;pointer-events:none}
+#banner{position:absolute;top:6px;left:50%;transform:translateX(-50%);background:#111a;color:#fff;padding:3px 10px;border-radius:6px;font-size:12px;line-height:1.35;max-width:70%;text-align:center;pointer-events:none}
 #banner:empty{display:none}
-.float{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.float .btn{min-height:48px;font-size:16px;box-shadow:0 4px 14px #0005}
-.zoombar{position:absolute;right:10px;bottom:10px;display:none;gap:6px}.zoombar .btn{min-width:40px}
-#toast{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
-@media (max-width:820px){.app{grid-template-columns:1fr;grid-template-rows:auto minmax(320px,62vh) auto}body{overflow:auto}header h1{font-size:19px}}
-@media (max-width:600px){.float{flex-wrap:nowrap;bottom:8px;gap:6px;width:calc(100% - 16px)}.float .btn{font-size:14px;padding:0 10px;min-height:44px;flex:1 1 0}}
+.float{position:absolute;bottom:8px;left:8px;display:flex;gap:6px;flex-wrap:nowrap}
+.float .btn{min-height:32px;padding:0 10px;font-size:13px;background:#111a;color:#fff;border-color:#fff3}
+.float .btn.pri{background:#f2b705d9;color:#1a1400;border-color:transparent}
+.float .btn:disabled{opacity:.5}
+.zoombar{position:absolute;right:8px;bottom:8px;display:none;gap:6px}.zoombar .btn{min-width:32px;min-height:32px;padding:0 8px;font-size:13px;background:#111a;color:#fff;border-color:#fff3}
+#bFull{position:absolute;top:6px;right:6px;min-height:30px;padding:0 9px;font-size:12px;background:#111a;color:#fff;border-color:#fff3}
+#toast{position:absolute;top:36px;font-size:13px!important;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
+@media (max-width:820px){header{padding:6px 8px;gap:6px}header h1{font-size:18px}header .btn{min-height:36px;padding:0 10px}}
 </style>
 <div class="app">
 <header>
-  <a class="btn" href="../index.html">Portfolio</a>
   <h1><span>SVM</span>Box Measure Live</h1>
   <button class="btn pri" id="bCam">Live camera</button>
   <button class="btn" id="bDemo">Demo</button>
@@ -62,14 +64,15 @@ header h1 span{background:var(--tape);color:var(--tapeInk);padding:2px 6px;borde
   <canvas id="cv"></canvas>
   <canvas id="loupe" width="300" height="300"></canvas>
   <div id="banner"></div>
+  <button class="btn" id="bFull" aria-label="Full screen">Full screen</button>
   <div class="float" id="liveBtns"><button class="btn pri" id="bCap">Capture empty sheet</button><button class="btn" id="bFreeze">Freeze &amp; tap corners</button></div>
   <div class="float" id="frozenBtns" style="display:none"><button class="btn pri" id="bBack">Back to live</button></div>
   <div class="zoombar" id="zoombar"><button class="btn" id="zin" aria-label="Zoom in">+</button><button class="btn" id="zout" aria-label="Zoom out">&minus;</button><button class="btn" id="zfit">Fit</button></div>
   <div id="toast"></div>
 </div>
 <style>
-aside{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:14px 14px 28px}
-@media (max-width:820px){aside{border-left:0;border-top:1px solid var(--line);overflow:visible}}
+aside{border-top:1px solid var(--line);background:var(--panel);padding:16px max(14px,3vw) 32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 28px;align-items:start}
+aside section>h2:first-child{margin-top:0}
 .read{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;background:linear-gradient(var(--panel),var(--panel)) padding-box}
 .read .lab{font-size:13px;color:var(--mute)}
 .dims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 4px}
@@ -96,6 +99,7 @@ details{margin-top:14px;font-size:14px;color:var(--mute)}summary{cursor:pointer;
 #tapPanel{display:none}
 </style>
 <aside>
+  <section>
   <div class="read" id="readout">
     <div class="lab" id="readLab">Box (automatic)</div>
     <div class="dims"><div><b id="dL">—</b><span>length mm</span></div><div><b id="dW">—</b><span>width mm</span></div><div><b id="dH">—</b><span>height mm</span></div></div>
@@ -115,16 +119,21 @@ details{margin-top:14px;font-size:14px;color:var(--mute)}summary{cursor:pointer;
     <p class="q" id="tapHint"></p>
     <div id="tapRes"></div>
   </div>
+  </section>
+  <section>
   <h2>Settings</h2>
   <div class="row"><label for="msize">Printed marker size</label><input id="msize" type="number" min="5" step="0.1" value="30"><label>mm</label></div>
   <div class="row"><label for="thr">Box detection threshold</label><input id="thr" type="range" min="25" max="140" value="70"></div>
   <label class="chk"><input type="checkbox" id="noShadow" checked>Ignore shadows (turn off for grey or white boxes)</label>
+  </section>
+  <section>
   <h2>Tracking</h2>
   <dl class="kv" id="kv"></dl>
   <div class="row"><button class="btn sm" id="bLock">Lock focal length</button><button class="btn sm" id="bReF">Re-estimate</button><button class="btn sm" id="bSheet">Marker sheet (SVG)</button></div>
   <details><summary>How it works</summary><p>The sheet's 16 markers give the table plane, the scale in mm and the camera's position in every frame; the focal length is estimated from the sheet's perspective. After you capture the empty sheet, each new frame is aligned to it through the table plane, so anything standing on the table shows up as a difference. A 3D box is fitted to that outline (best overlap of its projected shape). Tapped corners are measured directly with the same camera model. This is single view metrology (Criminisi, Reid &amp; Zisserman 1999) with the vanishing line and vertical vanishing point taken from the sheet instead of drawn lines.</p>
   <p>Best results: camera 30–60° down, whole sheet in view, box well inside the sheet, even light without hard shadows, box colour different from the paper.</p>
   <p>The claude.ai viewer blocks the camera; there the demo runs. Open the standalone file from localhost or HTTPS for the live camera.</p></details>
+  </section>
 </aside>
 </div>
 <script>/*
@@ -1693,6 +1702,12 @@ let dpr = 1;
 function toast(m) { const t = $('toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.opacity = 0, 3200); }
 function resize() { dpr = window.devicePixelRatio || 1; cv.width = view.clientWidth * dpr; cv.height = view.clientHeight * dpr; if (mode === 'frozen') { fitView(); drawFrozen(); } }
 new ResizeObserver(resize).observe(view);
+const hdr = document.querySelector('header'); new ResizeObserver(() => document.documentElement.style.setProperty('--hh', hdr.offsetHeight + 'px')).observe(hdr);
+$('bFull').onclick = async () => {
+  try { if (document.fullscreenElement) await document.exitFullscreen(); else { await view.requestFullscreen({ navigationUI: 'hide' }); try { await screen.orientation.lock('landscape'); } catch (e) {} } }
+  catch (e) { view.scrollIntoView({ block: 'start' }); toast('Full screen is not available here.'); }
+};
+document.addEventListener('fullscreenchange', () => { $('bFull').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
 
 // ---------- worker for the box fit ----------
 let worker = null;
@@ -1799,8 +1814,8 @@ function drawBox(tr, S, p, lw, label) {
   ctx.strokeStyle = '#e83e8c'; ctx.lineWidth = 2.5 * lw; ctx.beginPath(); for (const [a, b] of E) { ctx.moveTo(P[a][0], P[a][1]); ctx.lineTo(P[b][0], P[b][1]); } ctx.stroke();
   if (label) {
     const top = P.slice(4).reduce((a, b) => a[1] < b[1] ? a : b), txt = (mode === 'live' && views.length < 3 ? '≈ ' : '') + `${$('dL').textContent} × ${$('dW').textContent} × ${$('dH').textContent} mm`;
-    ctx.font = '600 18px "Barlow Condensed",sans-serif'; const w = ctx.measureText(txt).width + 16;
-    ctx.fillStyle = '#111d'; ctx.beginPath(); ctx.roundRect(top[0] - w / 2, top[1] - 38, w, 28, 6); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(txt, top[0], top[1] - 18); ctx.textAlign = 'start';
+    ctx.font = '600 15px "Barlow Condensed",sans-serif'; const w = ctx.measureText(txt).width + 12;
+    ctx.fillStyle = '#111b'; ctx.beginPath(); ctx.roundRect(top[0] - w / 2, top[1] - 32, w, 22, 5); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(txt, top[0], top[1] - 16); ctx.textAlign = 'start';
   }
 }
 function loop(t) {
