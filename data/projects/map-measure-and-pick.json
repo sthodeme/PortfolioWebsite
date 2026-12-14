@@ -6,28 +6,29 @@
   "tagline": "A low-cost computer vision workbench that measures parts to under 0.5 mm and guides a robot arm to pick them.",
   "description": "MAP is a tabletop workbench that photographs parts, measures their length, width and height, finds where each one sits on the table, and tells a robot arm which part to pick and where to put it. The arm runs in simulation for now. The project follows on from my earlier CV Recognition experiment with a handheld phone camera, which showed the idea worked but wasn't accurate enough.",
   "problem": "In incoming inspection, kitting and sorting, parts are still often measured by hand with calipers and sorted manually. Industrial vision systems can automate this but are expensive. I wanted to see how close low-cost hardware can get.",
+  "LinkedInUrl": "https://lnkd.in/p/eUj3gy_v",
   "launchDate": "2026",
   "liveUrl": "",
   "githubUrl": "",
   "demoVideo": {
-    "file": "",
+    "file": "https://youtu.be/ZIkm9F538Y8",
     "caption": "The workbench, camera setup, capture, measurement and pick simulation"
   },
   "screenshots": [
     {
-      "file": "image1.jpg",
+      "file": "assets/images/projects/map-measure-and-pick/image1.jpg",
       "caption": "Calibration"
     },
     {
-      "file": "image2.jpg",
+      "file": "assets/images/projects/map-measure-and-pick/image2.jpg",
       "caption": "Capture & measurement"
     },
     {
-      "file": "image3.jpg",
+      "file": "assets/images/projects/map-measure-and-pick/image3.jpg",
       "caption": "Pick simulation"
     },
     {
-      "file": "image4.jpg",
+      "file": "assets/images/projects/map-measure-and-pick/image4.jpg",
       "caption": "Simulation"
     }
   ],
