@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project — Portfolio</title>
+  <link rel="stylesheet" href="../../assets/css/main.css?v=5" />
+  <style>
+    /* Project detail specific */
+    .project-header {
+      padding: 2.5rem 0 2rem;
+    }
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--col-text-faint);
+      margin-bottom: 1.5rem;
+    }
+    .breadcrumb a { color: var(--col-text-muted); text-decoration: none; }
+    .breadcrumb a:hover { color: var(--col-text); }
+    .breadcrumb span { font-size: 11px; }
+
+    .project-header h1 {
+      font-size: clamp(1.8rem, 5vw, 2.4rem);
+      margin: 0.75rem 0 0.75rem;
+    }
+    #project-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .project-status-detail {
+      font-size: 13px;
+      color: var(--col-text-muted);
+    }
+    .project-tagline {
+      font-size: 1rem;
+      color: var(--col-text-muted);
+      max-width: 540px;
+      line-height: 1.65;
+      margin-bottom: 1.5rem;
+    }
+    .project-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Screenshot grid */
+    .screenshots-section {
+      margin: 2.5rem 0;
+    }
+    .media-label {
+      margin-top: 1.35rem;
+    }
+    .screenshot-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 1rem;
+    }
+    @media (max-width: 580px) {
+      .screenshot-grid { grid-template-columns: 1fr; }
+    }
+    .screenshot-slot,
+    .video-slot {
+      border-radius: var(--radius-md);
+      border: 1px solid var(--col-border);
+      background: var(--col-surface);
+      aspect-ratio: 16/10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--col-text-faint);
+      overflow: hidden;
+      position: relative;
+    }
+    .video-slot {
+      aspect-ratio: 16/9;
+      margin-top: 1rem;
+    }
+    .screenshot-slot.main-shot { aspect-ratio: 16/9; }
+    .screenshot-slot img,
+    .video-slot video,
+    .video-slot iframe {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border: 0;
+      border-radius: var(--radius-md);
+    }
+    .screenshot-slot .ss-placeholder,
+    .video-slot .ss-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      padding: 0 12px;
+    }
+    .screenshot-slot .ss-placeholder i,
+    .video-slot .ss-placeholder i { font-size: 28px; }
+    .screenshot-slot .ss-placeholder span,
+    .video-slot .ss-placeholder span { font-size: 12px; }
+    .screenshot-slot .ss-caption,
+    .video-slot .ss-caption {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(0,0,0,0.45);
+      color: white;
+      font-size: 11px;
+      padding: 4px 8px;
+      text-align: center;
+    }
+    .screenshot-slot.is-placeholder { cursor: default; }
+    .screenshot-slot.is-placeholder:hover {
+      border-color: var(--col-border);
+      box-shadow: none;
+    }
+
+    /* Info grid */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 1.5rem 0;
+    }
+    @media (max-width: 480px) { .info-grid { grid-template-columns: 1fr; } }
+
+    .info-card {
+      background: var(--col-surface);
+      border: 1px solid var(--col-border);
+      border-radius: var(--radius-lg);
+      padding: 1.1rem 1.25rem;
+    }
+    .info-card .info-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--col-text-faint);
+      margin-bottom: 10px;
+    }
+    .stack-list, .highlights-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .stack-list li, .highlights-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--col-text);
+      line-height: 1.45;
+    }
+    .stack-list li { align-items: center; }
+    .stack-list li i { font-size: 16px; color: var(--col-text-muted); }
+    .highlights-list li i { font-size: 14px; color: var(--col-accent); margin-top: 2px; }
+
+    /* Description */
+    .project-description {
+      font-size: 14.5px;
+      color: var(--col-text-muted);
+      line-height: 1.75;
+      margin: 1.5rem 0;
+      padding: 1.25rem 1.5rem;
+      background: var(--col-surface);
+      border-left: 2px solid var(--col-accent);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    }
+    .project-description .desc-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--col-text-faint);
+      margin-top: 1.1rem;
+      margin-bottom: 0.35rem;
+    }
+
+    /* Restricted */
+    .restricted-section { margin-top: 2rem; }
+    .restricted-items {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin: 0.75rem 0 1rem;
+    }
+    .restricted-items li {
+      font-size: 12.5px;
+      color: var(--col-text-muted);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .restricted-items li i { font-size: 13px; color: var(--col-text-faint); }
+  </style>
+</head>
+<body>
+
+<nav id="site-nav"></nav>
+
+<main class="page-wrap">
+
+  <article class="project-header fade-up">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../index.html">Home</a>
+      <span>›</span>
+      <a href="../index.html">Portfolio</a>
+      <span>›</span>
+      <span id="breadcrumb-title">Project</span>
+    </nav>
+
+    <div id="project-badge"></div>
+    <h1 id="project-title">Loading…</h1>
+    <p class="project-tagline" id="project-tagline"></p>
+
+    <div class="project-actions" id="project-actions">
+      <!-- filled by JS -->
+    </div>
+  </article>
+
+  <!-- Description -->
+  <div class="project-description fade-up delay-1" id="project-description"></div>
+
+  <!-- Screenshots -->
+  <section class="screenshots-section fade-up delay-2">
+    <div class="label">Demo</div>
+    <div class="video-slot" id="demo-video"></div>
+    <div class="label media-label">Screenshots</div>
+    <div class="screenshot-grid" id="screenshot-grid">
+      <!-- filled by JS -->
+    </div>
+  </section>
+
+  <!-- Info grid: stack + highlights -->
+  <div class="info-grid fade-up delay-3" id="info-grid">
+    <!-- filled by JS -->
+  </div>
+
+  <!-- Restricted -->
+  <div class="restricted-section fade-up delay-4" id="restricted-section" style="display:none">
+    <div class="section-head"><span class="label">Restricted information</span></div>
+    <div class="restricted-block">
+      <div class="restricted-icon"><i class="ti ti-lock" aria-hidden="true"></i></div>
+      <div class="restricted-body">
+        <strong id="restricted-label"></strong>
+        <ul class="restricted-items" id="restricted-items"></ul>
+        <a id="restricted-li-btn" href="#" class="btn btn-li" target="_blank" rel="noopener" style="margin-top:4px">
+          <i class="ti ti-brand-linkedin" aria-hidden="true"></i> Contact on LinkedIn
+        </a>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer id="site-footer"></footer>
+
+<script src="../../assets/js/loader.js?v=8"></script>
+<script>
+// Determine slug from current directory name
+const slug = (() => {
+  const parts = window.location.pathname.split('/').filter(Boolean);
+  const idx = parts.indexOf('portfolio');
+  return idx !== -1 && parts[idx + 1] ? parts[idx + 1] : parts[parts.length - 2];
+})();
+
+function embedUrl(src) {
+  try {
+    const url = new URL(src);
+    if (url.hostname.includes('youtu.be')) {
+      return `https://www.youtube.com/embed/${url.pathname.replace(/^\//, '')}`;
+    }
+    if (url.hostname.includes('youtube.com')) {
+      const id = url.searchParams.get('v');
+      if (id) return `https://www.youtube.com/embed/${id}`;
+    }
+  } catch (err) {
+    return src;
+  }
+  return src;
+}
+
+function renderDemo(el, demo) {
+  const caption = demo && demo.caption ? demo.caption : 'Demo video';
+  el.replaceChildren();
+  if (demo && demo.file) {
+    const src = /^https?:\/\//.test(demo.file) ? embedUrl(demo.file) : `../../${demo.file}`;
+    if (/youtube\.com|youtu\.be|vimeo\.com/.test(demo.file)) {
+      const iframe = document.createElement('iframe');
+      iframe.src = src;
+      iframe.title = caption;
+      iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture');
+      iframe.setAttribute('allowfullscreen', '');
+      el.appendChild(iframe);
+    } else {
+      const video = document.createElement('video');
+      video.controls = true;
+      video.playsInline = true;
+      video.src = src;
+      el.appendChild(video);
+    }
+    const cap = document.createElement('span');
+    cap.className = 'ss-caption';
+    cap.textContent = caption;
+    el.appendChild(cap);
+    return;
+  }
+  el.innerHTML = `<div class="ss-placeholder"><i class="ti ti-player-play" aria-hidden="true"></i><span>Demo video coming soon</span></div>`;
+  const cap = document.createElement('span');
+  cap.className = 'ss-caption';
+  cap.textContent = caption;
+  el.appendChild(cap);
+}
+
+function renderScreenshots(grid, screenshots, initScreenshotGrid) {
+  const list = screenshots || [];
+  if (list.length && list.every(s => s.file)) {
+    initScreenshotGrid(grid, list);
+    return;
+  }
+  if (!list.length) {
+    initScreenshotGrid(grid, []);
+    return;
+  }
+  grid.innerHTML = list.map((s, i) => {
+    const caption = String(s.caption || '').replace(/"/g, '&quot;');
+    const isMain = i === 0 ? 'main-shot' : '';
+    if (!s.file) {
+      return `<div class="screenshot-slot is-placeholder ${isMain}"><div class="ss-placeholder"><i class="ti ti-photo" aria-hidden="true"></i><span>Image coming soon</span></div><span class="ss-caption">${caption}</span></div>`;
+    }
+    const src = `../../${s.file}`;
+    return `<a href="${src}" class="screenshot-slot ${isMain}" data-ss-caption="${caption}" aria-label="View full screenshot: ${caption}"><img src="${src}" alt="${caption}" loading="lazy" draggable="false" /><span class="ss-caption">${caption}</span></a>`;
+  }).join('');
+}
+
+(async () => {
+  const { loadOwner, loadProject, buildNav, buildFooter, statusBadge, initScreenshotGrid } = window.SiteLoader;
+  const [owner, project] = await Promise.all([loadOwner(), loadProject(slug)]);
+
+  buildNav(owner, 'portfolio');
+  buildFooter(owner);
+
+  // Head
+  document.title = `${project.title} — ${owner.name}`;
+  document.getElementById('breadcrumb-title').textContent = project.title;
+  const badge = document.getElementById('project-badge');
+  badge.innerHTML = statusBadge(project.status);
+  if (project.statusDetail) {
+    const note = document.createElement('span');
+    note.className = 'project-status-detail';
+    note.textContent = project.statusDetail;
+    badge.appendChild(note);
+  }
+  document.getElementById('project-title').textContent = project.title;
+  document.getElementById('project-tagline').textContent = project.tagline;
+
+  const description = document.getElementById('project-description');
+  description.replaceChildren();
+  const overview = document.createElement('p');
+  overview.textContent = project.description;
+  description.appendChild(overview);
+  if (project.problem) {
+    const label = document.createElement('p');
+    label.className = 'desc-label';
+    label.textContent = 'The problem';
+    const problem = document.createElement('p');
+    problem.textContent = project.problem;
+    description.append(label, problem);
+  }
+
+  // Actions
+  const actions = [];
+  actions.push(`<span class="live-demo-note">Contact me for a live demo.</span>`);
+  if (project.githubUrl) {
+    actions.push(`<a href="${project.githubUrl}" class="btn btn-ghost" target="_blank" rel="noopener"><i class="ti ti-brand-github" aria-hidden="true"></i> GitHub</a>`);
+  }
+  actions.push(`<a href="${owner.socials.linkedin}" class="btn btn-ghost" target="_blank" rel="noopener"><i class="ti ti-brand-linkedin" aria-hidden="true"></i> Connect</a>`);
+  document.getElementById('project-actions').innerHTML = actions.join('');
+
+  // Media
+  renderDemo(document.getElementById('demo-video'), project.demoVideo);
+  renderScreenshots(document.getElementById('screenshot-grid'), project.screenshots, initScreenshotGrid);
+
+  // Info cards
+  const stackHTML = project.stack && project.stack.length
+    ? `<ul class="stack-list">${project.stack.map(s => `<li><i class="ti ${s.icon}" aria-hidden="true"></i>${s.label}</li>`).join('')}</ul>`
+    : '<p style="font-size:13px;color:var(--col-text-muted)">To be added</p>';
+
+  const sections = project.sections && project.sections.length
+    ? project.sections
+    : [{ label: 'Key highlights', items: project.highlights || [] }];
+
+  const sectionHTML = sections.map(section => {
+    const items = section.items || [];
+    const list = items.length
+      ? `<ul class="highlights-list">${items.map(h => `<li><i class="ti ti-check" aria-hidden="true"></i>${h}</li>`).join('')}</ul>`
+      : '';
+    return `<div class="info-card"><div class="info-label">${section.label}</div>${list}</div>`;
+  }).join('');
+
+  document.getElementById('info-grid').innerHTML = `
+    <div class="info-card">
+      <div class="info-label">Tech stack</div>
+      ${stackHTML}
+    </div>
+    ${sectionHTML}
+  `;
+
+  // Restricted
+  if (project.restricted && project.restricted.enabled) {
+    const sec = document.getElementById('restricted-section');
+    sec.style.display = 'block';
+    document.getElementById('restricted-label').textContent = project.restricted.label;
+    document.getElementById('restricted-items').innerHTML = project.restricted.items
+      .map(item => `<li><i class="ti ti-minus" aria-hidden="true"></i>${item}</li>`)
+      .join('');
+    document.getElementById('restricted-li-btn').href = owner.socials.linkedin;
+  }
+})();
+</script>
+</body>
+</html>

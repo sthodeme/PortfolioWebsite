@@ -19,6 +19,8 @@
   --col-dev-bg: #F5EBE8;
   --col-plan: #4A3D5A;
   --col-plan-bg: #EDE8F5;
+  --col-proto: #1F4E45;
+  --col-proto-bg: #E4F3EE;
 
   --font-display: 'DM Serif Display', Georgia, serif;
   --font-body: 'DM Sans', sans-serif;
@@ -157,6 +159,7 @@ h3 { font-size: 1.05rem; font-weight: 500; }
 .badge-prod { background: var(--col-prod-bg); color: var(--col-prod); }
 .badge-dev { background: var(--col-dev-bg); color: var(--col-dev); }
 .badge-plan { background: var(--col-plan-bg); color: var(--col-plan); }
+.badge-proto { background: var(--col-proto-bg); color: var(--col-proto); }
 
 /* ── TAGS ── */
 .tag {

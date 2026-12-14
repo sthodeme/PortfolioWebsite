@@ -49,7 +49,8 @@ Use a **machine key** in JSON (not the display label). The site renders the huma
 
 | JSON value (`status`) | Badge shown | Use when |
 |-----------------------|-------------|----------|
-| `mvp` | MVP | Early prototype or proof of concept |
+| `prototype` | Prototype | Working prototype, not yet an MVP |
+| `mvp` | MVP | Early product or proof of concept |
 | `planning` | In planning | Idea scoped but build not started |
 | `development` | Under development | Actively being built |
 | `production` | Production | Live and in use |

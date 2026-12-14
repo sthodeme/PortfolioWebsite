@@ -1,0 +1,83 @@
+{
+  "slug": "map-measure-and-pick",
+  "title": "MAP (Measure And Pick)",
+  "status": "prototype",
+  "statusDetail": "V0 complete, V1 in progress",
+  "tagline": "A low-cost computer vision workbench that measures parts to under 0.5 mm and guides a robot arm to pick them.",
+  "description": "MAP is a tabletop workbench that photographs parts, measures their length, width and height, finds where each one sits on the table, and tells a robot arm which part to pick and where to put it. The arm runs in simulation for now. The project follows on from my earlier CV Recognition experiment with a handheld phone camera, which showed the idea worked but wasn't accurate enough.",
+  "problem": "In incoming inspection, kitting and sorting, parts are still often measured by hand with calipers and sorted manually. Industrial vision systems can automate this but are expensive. I wanted to see how close low-cost hardware can get.",
+  "launchDate": "2026",
+  "liveUrl": "",
+  "githubUrl": "",
+  "demoVideo": {
+    "file": "",
+    "caption": "The workbench, camera setup, capture, measurement and pick simulation"
+  },
+  "screenshots": [
+    {
+      "file": "image1.jpg",
+      "caption": "Calibration"
+    },
+    {
+      "file": "image2.jpg",
+      "caption": "Capture & measurement"
+    },
+    {
+      "file": "image3.jpg",
+      "caption": "Pick simulation"
+    },
+    {
+      "file": "image4.jpg",
+      "caption": "Simulation"
+    }
+  ],
+  "stack": [
+    { "icon": "ti-eye", "label": "Computer Vision" },
+    { "icon": "ti-scan", "label": "OpenCV" },
+    { "icon": "ti-camera", "label": "Camera Calibration" },
+    { "icon": "ti-ruler-measure", "label": "3D Measurement" },
+    { "icon": "ti-robot", "label": "Robotics Simulation" },
+    { "icon": "ti-brand-python", "label": "Python" }
+  ],
+  "sections": [
+    {
+      "label": "What I built",
+      "items": [
+        "Fixed camera setup: a camera mounted above the workbench, with four reference markers fixed to the board.",
+        "Lens calibration: a calibration routine that corrects lens distortion and maps pixels to millimetres on the table.",
+        "3D measurement: length, width and height for each part, measured automatically, including parts standing upright. Parts that can't be fitted reliably are flagged for a check.",
+        "Position finding: the location of every part on the table, for the robot.",
+        "Robot pick simulation: an SO-101 arm grips each part by its sides at the measured width and sorts it into differently sized bins off the table.",
+        "Reach view: the live camera view shades the area the robot can reach, with a choice of one or two arms. Two arms cover about 87% of the bench."
+      ]
+    },
+    {
+      "label": "Results",
+      "items": [
+        "Accuracy improved from a few millimetres (handheld phone) to under 0.5 mm.",
+        "Repeatability: the same part measured within 0.1 mm across photos.",
+        "Full process from photo to pick runs in one app."
+      ]
+    },
+    {
+      "label": "What I learned",
+      "items": [
+        "Calibration quality depends more on where the board is placed (corners and edges of the picture) than on how many photos are taken.",
+        "Lighting and contrast matter as much as the algorithm. A plain light background made part detection reliable.",
+        "Measuring a 3D block as a flat outline gives wrong sizes. A proper 3D fit was needed.",
+        "One low-cost arm can't reach a whole bench, so I compared layouts and chose two arms."
+      ]
+    },
+    {
+      "label": "Next steps (V1)",
+      "items": [
+        "Further accuracy work toward ±0.1 mm, telling apart look-alike parts, and moving from simulation to a real robot arm."
+      ]
+    }
+  ],
+  "restricted": {
+    "enabled": false,
+    "items": [],
+    "label": ""
+  }
+}

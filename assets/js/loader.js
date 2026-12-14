@@ -2,7 +2,7 @@
  * loader.js — JSON-driven site engine
  * All content is driven by /data/owner.json and /data/projects.json
  * To add a project: add entry to projects.json + create data/projects/[slug].json
- * Status keys: mvp | planning | development | production
+ * Status keys: prototype | mvp | planning | development | production
  */
 
 const ROOT = (() => {
@@ -72,10 +72,12 @@ function statusBadge(status) {
   if (key === 'production') return `<span class="badge badge-prod"><i class="ti ti-circle-check" aria-hidden="true"></i> Production</span>`;
   if (key === 'development') return `<span class="badge badge-dev"><i class="ti ti-progress" aria-hidden="true"></i> Under development</span>`;
   if (key === 'planning') return `<span class="badge badge-plan"><i class="ti ti-clipboard-list" aria-hidden="true"></i> In planning</span>`;
+  if (key === 'prototype') return `<span class="badge badge-proto"><i class="ti ti-tool" aria-hidden="true"></i> Prototype</span>`;
   return `<span class="badge badge-mvp"><i class="ti ti-flask" aria-hidden="true"></i> MVP</span>`;
 }
 
 const STATUS_LABELS = {
+  prototype: 'Prototype',
   mvp: 'MVP',
   planning: 'In planning',
   development: 'Under development',
@@ -88,7 +90,7 @@ function statusSummary(projects) {
     const key = normalizeStatus(p.status);
     counts[key] = (counts[key] || 0) + 1;
   });
-  const order = ['mvp', 'planning', 'development', 'production'];
+  const order = ['prototype', 'mvp', 'planning', 'development', 'production'];
   const parts = order
     .filter(key => counts[key])
     .map(key => `${counts[key]} ${STATUS_LABELS[key] || key}`);
