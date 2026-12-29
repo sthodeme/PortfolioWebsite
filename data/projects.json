@@ -1,5 +1,37 @@
 [
   {
+    "slug": "weldbench",
+    "title": "WeldBench",
+    "status": "prototype",
+    "tagline": "Robot welding without a fixture: clamp the part anywhere, and the software finds it and plans the welds.",
+    "tags": [
+      "Robotics Simulation",
+      "3D Computer Vision",
+      "CAD",
+      "Product Management",
+      "TypeScript",
+      "Three.js"
+    ],
+    "featured": true,
+    "order": 1
+  },
+  {
+    "slug": "box-picking",
+    "title": "Box Picking",
+    "status": "prototype",
+    "tagline": "A small robot arm sorts two kinds of mixed parts from a box and sets them all down facing the same way.",
+    "tags": [
+      "Robotics Simulation",
+      "Bin Picking",
+      "3D Computer Vision",
+      "Product Management",
+      "TypeScript",
+      "Three.js"
+    ],
+    "featured": true,
+    "order": 2
+  },
+  {
     "slug": "map-measure-and-pick",
     "title": "MAP (Measure And Pick)",
     "status": "prototype",
@@ -13,7 +45,7 @@
       "Python"
     ],
     "featured": true,
-    "order": 1
+    "order": 3
   },
   {
     "slug": "pm-studio",
@@ -29,7 +61,7 @@
       "Jira"
     ],
     "featured": true,
-    "order": 2
+    "order": 4
   },
   {
     "slug": "kollegio-mvp",
@@ -45,87 +77,135 @@
       "Figma"
     ],
     "featured": true,
-    "order": 3
+    "order": 5
   },
   {
     "slug": "hr-assistant",
     "title": "HR Agent",
     "status": "mvp",
     "tagline": "Agentic AI-powered HR assistant for employees and managers.",
-    "tags": ["AI", "n8n", "LLM", "Anthropic Claude", "Docker"],
+    "tags": [
+      "AI",
+      "n8n",
+      "LLM",
+      "Anthropic Claude",
+      "Docker"
+    ],
     "featured": true,
-    "order": 4
+    "order": 6
   },
   {
     "slug": "kmu-assistant-flowise",
     "title": "KMU Assistant (Flowise)",
     "status": "production",
     "tagline": "KMU Legal Assistant rebuilt using Flowise — a no-code RAG pipeline with Qdrant, OpenAI and Claude.",
-    "tags": ["Flowise", "RAG", "Qdrant", "OpenAI", "Anthropic Claude", "Docker"],
+    "tags": [
+      "Flowise",
+      "RAG",
+      "Qdrant",
+      "OpenAI",
+      "Anthropic Claude",
+      "Docker"
+    ],
     "featured": true,
-    "order": 5
+    "order": 7
   },
   {
     "slug": "network-file-finder",
     "title": "Network File Finder",
     "status": "production",
     "tagline": "A Network File Finder built using no-code with n8n, Ollama and Claude.",
-    "tags": ["n8n", "Ollama", "Anthropic Claude"],
+    "tags": [
+      "n8n",
+      "Ollama",
+      "Anthropic Claude"
+    ],
     "featured": true,
-    "order": 6
+    "order": 8
   },
   {
     "slug": "rag-spec-extractor",
     "title": "RAG Spec Extractor",
     "status": "development",
     "tagline": "A RAG Spec Extractor built using no-code with n8n, Ollama and Claude.",
-    "tags": ["n8n", "Ollama", "Anthropic Claude"],
+    "tags": [
+      "n8n",
+      "Ollama",
+      "Anthropic Claude"
+    ],
     "featured": true,
-    "order": 7
+    "order": 9
   },
   {
     "slug": "cv-recognition",
     "title": "CV Multi-Model App",
     "status": "mvp",
     "tagline": "Intelligent CV parsing and candidate recognition powered by computer vision and NLP.",
-    "tags": ["Computer Vision", "NLP", "Python", "ML"],
+    "tags": [
+      "Computer Vision",
+      "NLP",
+      "Python",
+      "ML"
+    ],
     "featured": true,
-    "order": 8
+    "order": 10
   },
   {
     "slug": "sap-inventory-dashboard",
     "title": "SAP Inventory Dashboard Suite",
     "status": "mvp",
     "tagline": "Streamlit web app that consolidates 7 SAP export files and generates interactive inventory analysis dashboards.",
-    "tags": ["Python", "Streamlit", "Pandas", "Plotly", "Docker", "SAP"],
+    "tags": [
+      "Python",
+      "Streamlit",
+      "Pandas",
+      "Plotly",
+      "Docker",
+      "SAP"
+    ],
     "featured": true,
-    "order": 9
+    "order": 11
   },
   {
     "slug": "jvs-ticket-app",
     "title": "JVS Ticket App",
     "status": "production",
     "tagline": "Standalone issue/suggestion/enquiry ticket form for JVS Switchgears, with email routing and QR-code access.",
-    "tags": ["Node.js", "Express", "Nodemailer", "Docker", "Dokploy"],
+    "tags": [
+      "Node.js",
+      "Express",
+      "Nodemailer",
+      "Docker",
+      "Dokploy"
+    ],
     "featured": true,
-    "order": 10
+    "order": 12
   },
   {
     "slug": "cv-health-observer",
     "title": "CV Health Observer",
     "status": "development",
     "tagline": "A privacy-preserving monitoring system designed to detect health emergencies and abnormal activity patterns in vulnerable individuals.",
-    "tags": ["LLM", "VML", "CV", "Edge AI"],
+    "tags": [
+      "LLM",
+      "VML",
+      "CV",
+      "Edge AI"
+    ],
     "featured": true,
-    "order": 11
+    "order": 13
   },
   {
     "slug": "cv-measure",
     "title": "Box Measure Live",
     "status": "mvp",
     "tagline": "Point a phone or webcam at a printed marker sheet and read a box's length, width and height live.",
-    "tags": ["Computer Vision", "JavaScript", "Webcam"],
+    "tags": [
+      "Computer Vision",
+      "JavaScript",
+      "Webcam"
+    ],
     "featured": true,
-    "order": 12
+    "order": 14
   }
 ]

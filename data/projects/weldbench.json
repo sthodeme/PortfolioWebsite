@@ -1,0 +1,120 @@
+{
+  "slug": "weldbench",
+  "title": "WeldBench",
+  "status": "prototype",
+  "statusDetail": "Working simulation, no hardware connected yet",
+  "tagline": "Robot welding without a fixture: clamp the part anywhere, and the software finds it and plans the welds.",
+  "description": "WeldBench is planning software for a robotic welding cell. You load the CAD file of a part, the software suggests the weld seams, 3D cameras find where the part really lies on the bench, and it plans how the robot welds every seam without hitting anything. You can watch the whole job in 3D before a robot moves. Robots, benches and cameras are all simulated for now.",
+  "problem": "Small workshops weld many different parts in small numbers. A welding robot normally needs a fixture and a newly taught program for every new part. That pays off for 100,000 identical parts, but often not for 40 of one and 15 of the next. I wanted to see whether software and cameras can replace the fixture and the teaching.",
+  "LinkedInUrl": "",
+  "launchDate": "2026",
+  "liveUrl": "",
+  "githubUrl": "",
+  "demoVideo": {
+    "file": "assets/videos/weldbench-en.mp4",
+    "caption": "One minute through the five steps, the robots, the benches and the cameras (simulation)",
+    "orientation": "portrait"
+  },
+  "screenshots": [
+    {
+      "file": "assets/images/projects/weldbench/image1.jpg",
+      "caption": "Welding a bracket with nine seams"
+    },
+    {
+      "file": "assets/images/projects/weldbench/image2.jpg",
+      "caption": "Weld seams suggested from the CAD file"
+    },
+    {
+      "file": "assets/images/projects/weldbench/image3.jpg",
+      "caption": "The part found on the bench, with its CAD drawn over the camera image"
+    },
+    {
+      "file": "assets/images/projects/weldbench/image4.jpg",
+      "caption": "A tilting bench brings a seam into an easier position"
+    },
+    {
+      "file": "assets/images/projects/weldbench/image5.jpg",
+      "caption": "Another robot welding a pipe to a flange"
+    },
+    {
+      "file": "assets/images/projects/weldbench/image6.jpg",
+      "caption": "Desktop demo arm with a live view from its camera"
+    }
+  ],
+  "stack": [
+    {
+      "icon": "ti-brand-typescript",
+      "label": "TypeScript"
+    },
+    {
+      "icon": "ti-brand-react",
+      "label": "React / Vite"
+    },
+    {
+      "icon": "ti-cube",
+      "label": "Three.js (3D)"
+    },
+    {
+      "icon": "ti-file-3d",
+      "label": "STEP / STL import"
+    },
+    {
+      "icon": "ti-eye",
+      "label": "3D Computer Vision (simulated)"
+    },
+    {
+      "icon": "ti-robot",
+      "label": "Robotics Simulation"
+    },
+    {
+      "icon": "ti-sparkles",
+      "label": "AI-assisted development with Claude"
+    }
+  ],
+  "sections": [
+    {
+      "label": "What I built",
+      "items": [
+        "CAD to weld seams: load a STEP or STL file, and the app suggests the seams where parts meet, including curved ones. You decide which ones to weld.",
+        "Finding the part: simulated 3D cameras locate the part wherever it is clamped, and the seams move with it. If the software is not sure, it looks again, and it refuses rather than guesses.",
+        "Weld planning: the software picks a weld order, checks reach and collisions, and keeps a 5 mm safety margin to the parts. The bench turns only when it has to.",
+        "Choice of robot: simplified models of the FANUC ARC Mate 100iD, Yaskawa AR1440 and ABB IRB 1520ID, plus a small desktop arm for demos. The makers are not involved in WeldBench.",
+        "Choice of bench and cameras: a fixed, rotating or tilting bench, and cameras above the bench, on the desktop arm, or both.",
+        "Weld playback: the complete job in 3D with pause, speed control and live readouts."
+      ]
+    },
+    {
+      "label": "Results (simulated)",
+      "items": [
+        "Finding parts: in 594 random placements of three sample parts with two fixed cameras, none was refused, 593 were located within 1 mm and the last one was 1.002 mm off.",
+        "Reach: each of the three welding robots can weld all 22 seams of the four sample jobs. The robot data is approximate.",
+        "Still to be confirmed with real cameras, real steel and real heat. It is not ready for unattended welding."
+      ]
+    },
+    {
+      "label": "What I learned",
+      "items": [
+        "A small test can look perfect. My first 54 placements showed no wrong result. A run 11 times larger found 5 that were about 12 mm off, so I improved the software and ran all 594 again.",
+        "Refusing is a feature. A robot that stops and asks is better than one that welds in the wrong place.",
+        "A tilting bench is about weld quality, not reach. Without it, 8 of the 22 sample seams would be welded vertically, but all of them could still be reached."
+      ]
+    },
+    {
+      "label": "Next steps",
+      "items": [
+        "A small desktop demo with a real arm and a real camera, where the arm follows the seams with a pin instead of a torch.",
+        "Weld parameters, and connecting a real robot controller.",
+        "I am looking for pilot partners who weld many variants in small batches."
+      ]
+    }
+  ],
+  "restricted": {
+    "enabled": true,
+    "label": "Technical details are available on request",
+    "items": [
+      "How parts are located and how the software decides that it is not sure",
+      "Full test reports",
+      "Hardware concept and cost estimate for a real cell"
+    ]
+  }
+}

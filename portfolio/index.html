@@ -17,6 +17,12 @@
       font-size: 15px;
       color: var(--col-text-muted);
     }
+    .portfolio-header a {
+      font-size: 13px;
+      color: var(--col-accent);
+      text-decoration: none;
+      font-weight: 500;
+    }
 
     .filter-bar {
       display: flex;
@@ -157,6 +163,7 @@
     <div class="label" style="margin-bottom:0.75rem">Portfolio</div>
     <h2>All projects</h2>
     <p id="portfolio-sub">MVP and production-ready AI products</p>
+    <p style="margin-top:0.75rem"><a href="PhysicalAI/index.html">PhysicalAI</a></p>
   </header>
 
   <div class="filter-bar fade-up delay-1" id="filter-bar">
@@ -186,6 +193,8 @@
 <script src="../assets/js/loader.js?v=8"></script>
 <script>
 const ICONS = {
+  'weldbench': 'ti-flame',
+  'box-picking': 'ti-package',
   'kmu-assistant': 'ti-message-chatbot',
   'kmu-assistant-flowise': 'ti-topology-star',
   'map-measure-and-pick': 'ti-robot',
@@ -216,7 +225,7 @@ const ICONS = {
     grid.innerHTML = filtered.map((p, i) => {
       const icon = ICONS[p.slug] || ICONS.default;
       return `
-        <a href="${ROOT}portfolio/${p.slug.toLowerCase()}/index.html" class="proj-card fade-up" style="animation-delay:${0.1 + i * 0.07}s">
+        <a href="${ROOT}portfolio/${p.slug === 'box-picking' ? 'PhysicalAI/box-picking' : p.slug.toLowerCase()}/index.html" class="proj-card fade-up" style="animation-delay:${0.1 + i * 0.07}s">
           <div class="proj-card-top">
             <div>
               ${statusBadge(p.status)}

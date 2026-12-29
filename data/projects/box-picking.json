@@ -1,0 +1,132 @@
+{
+  "slug": "box-picking",
+  "title": "Box Picking",
+  "status": "prototype",
+  "statusDetail": "Working simulation, no hardware connected yet",
+  "tagline": "A small robot arm sorts two kinds of mixed parts from a box and sets them all down facing the same way.",
+  "description": "Box Picking is software for a desktop robot arm with a 3D camera. The arm looks into a box of mixed parts, tells the two kinds apart, picks them one by one and sets each kind down on its own side, turned the way the next step needs it. It is the second product on the technical base I built for WeldBench. The arm, the camera and the parts are simulated for now.",
+  "problem": "In many workshops, parts arrive mixed up in a box and a person sorts them by hand. The next machine or robot needs them one at a time and always the same way round. I wanted to see whether one small arm with one camera can do that job.",
+  "LinkedInUrl": "",
+  "launchDate": "2026",
+  "liveUrl": "",
+  "githubUrl": "",
+  "demoVideo": {
+    "file": "assets/videos/box-picking-en.mp4",
+    "caption": "An earlier version sorting parts, up to a full box of 40 (simulation, sped up)",
+    "orientation": "portrait"
+  },
+  "screenshots": [
+    {
+      "file": "assets/images/projects/box-picking/image1.jpg",
+      "caption": "Sorting a pile of 20 parts onto two plates"
+    },
+    {
+      "file": "assets/images/projects/box-picking/image2.jpg",
+      "caption": "A full box: 40 parts lying over one another"
+    },
+    {
+      "file": "assets/images/projects/box-picking/image3.jpg",
+      "caption": "The camera on the arm finds the parts and tells them apart"
+    },
+    {
+      "file": "assets/images/projects/box-picking/image4.jpg",
+      "caption": "Choosing how each part should stand"
+    },
+    {
+      "file": "assets/images/projects/box-picking/image5.jpg",
+      "caption": "Feeding two simple arms that have no camera"
+    },
+    {
+      "file": "assets/images/projects/box-picking/image6.jpg",
+      "caption": "Checking where the arm can reach in a larger box"
+    }
+  ],
+  "stack": [
+    {
+      "icon": "ti-brand-typescript",
+      "label": "TypeScript"
+    },
+    {
+      "icon": "ti-brand-react",
+      "label": "React / Vite"
+    },
+    {
+      "icon": "ti-cube",
+      "label": "Three.js (3D)"
+    },
+    {
+      "icon": "ti-atom",
+      "label": "Rapier (physics)"
+    },
+    {
+      "icon": "ti-file-3d",
+      "label": "STEP / STL import"
+    },
+    {
+      "icon": "ti-eye",
+      "label": "3D Computer Vision (simulated)"
+    },
+    {
+      "icon": "ti-camera",
+      "label": "Camera Calibration (simulated)"
+    },
+    {
+      "icon": "ti-robot",
+      "label": "Robotics Simulation"
+    },
+    {
+      "icon": "ti-sparkles",
+      "label": "AI-assisted development with Claude"
+    }
+  ],
+  "sections": [
+    {
+      "label": "What I built",
+      "items": [
+        "Sorting: the arm tells two kinds of parts apart, puts one kind on the right and the other on the left, and looks again until nothing is left that it can pick.",
+        "Your own parts: load a STEP or STL file for each side, or use the sample brackets.",
+        "Same way round: you choose which side a part stands on and which way it faces. The arm turns it on the way.",
+        "Two uses: place parts on marked plates, or feed a simple arm that needs no camera of its own. When feeding, the arm waits until the last part has been taken.",
+        "Parts in a pile: the arm takes free parts first, shakes off a second part that hangs on, and pulls stuck parts to where there is room.",
+        "Box check: enter the size of your box, and colours show where the arm can pick and where it cannot.",
+        "Camera calibration: a guided step with a printed marker board, and a quick check whether the camera has moved."
+      ]
+    },
+    {
+      "label": "Results (simulated)",
+      "items": [
+        "Parts lying apart: 98 of 98 sorted in 10 boxes, about 15 seconds of arm time per part.",
+        "Piles of 20 parts: 557 of 560 sorted in 28 boxes, about 28 seconds per part.",
+        "Full boxes of 40 parts: 119 of 120 sorted in 3 boxes, about 48 seconds per part. One part stayed in the box.",
+        "No part fell beside the box in these tests. They used bright steel L and U brackets and one camera on the arm. Times are estimates and leave out computing time.",
+        "Still to be confirmed with a real arm and a real camera."
+      ]
+    },
+    {
+      "label": "What I learned",
+      "items": [
+        "The height of the box matters more than its area. High walls leave no room for the gripper and the camera, so a flat tray works better than a deep box.",
+        "One camera on the arm is enough for bright, clean parts. Two extra fixed cameras save about a tenth of the time there, and about a quarter with very shiny, dirty parts.",
+        "The last parts are the hardest. A bracket leaning against a wall can still need a person.",
+        "A simulation needs testing too. I found an error in how it moved the fingers, corrected it and ran the pile tests again."
+      ]
+    },
+    {
+      "label": "Next steps",
+      "items": [
+        "A small demo with a real arm and a real camera.",
+        "Trying the grip, the feel for contact and the calibration on real parts.",
+        "I am looking for pilot partners who sort mixed parts by hand today."
+      ]
+    }
+  ],
+  "restricted": {
+    "enabled": true,
+    "label": "Technical details are available on request",
+    "items": [
+      "How parts are recognised and how picks are planned",
+      "Full test reports",
+      "Hardware concept for a real cell"
+    ]
+  }
+}
