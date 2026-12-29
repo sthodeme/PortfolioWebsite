@@ -1,0 +1,129 @@
+{
+  "slug": "assembly-check",
+  "title": "Assembly Check",
+  "status": "prototype",
+  "statusDetail": "Working simulation, no hardware connected yet",
+  "tagline": "A camera on a robot arm compares an assembly with its CAD: is every part there, in its place and the right size?",
+  "description": "Assembly Check is software for a robot arm with a 3D camera. You load the CAD file of an assembly, and the arm looks at the real one from several sides. The software then says whether every part and hole is there, in its place and the right size, and measures the distances you care about. It is the third product on the technical base I built for WeldBench. The arm, the camera and its pictures are simulated for now.",
+  "problem": "In small workshops, people often check an assembly by eye and with a caliper. A forgotten bolt or a hole drilled 2 mm off is easy to miss, and is often found only when the next part does not fit. I wanted to see whether one camera on a small arm can do that check, with nothing to work from but the CAD file and the drawing.",
+  "LinkedInUrl": "",
+  "launchDate": "2026",
+  "liveUrl": "",
+  "githubUrl": "",
+  "demoVideo": {
+    "file": "assets/videos/assembly-check-en.mp4",
+    "caption": "From the CAD file to the result in under a minute (simulation, partly sped up)",
+    "orientation": "portrait"
+  },
+  "screenshots": [
+    {
+      "file": "assets/images/projects/assembly-check/image1.jpg",
+      "caption": "The result: a bolt is missing, and one hole is 2 mm off its place"
+    },
+    {
+      "file": "assets/images/projects/assembly-check/image2.jpg",
+      "caption": "Choosing which distances to measure"
+    },
+    {
+      "file": "assets/images/projects/assembly-check/image3.jpg",
+      "caption": "Taking the dimensions from a PDF drawing"
+    },
+    {
+      "file": "assets/images/projects/assembly-check/image4.jpg",
+      "caption": "Every measurement on the part: green is good, red is wrong, amber is not clear"
+    },
+    {
+      "file": "assets/images/projects/assembly-check/image5.jpg",
+      "caption": "The same measurements on the (simulated) camera picture"
+    },
+    {
+      "file": "assets/images/projects/assembly-check/image6.jpg",
+      "caption": "A drawing of the result with the measured numbers"
+    }
+  ],
+  "stack": [
+    {
+      "icon": "ti-brand-typescript",
+      "label": "TypeScript"
+    },
+    {
+      "icon": "ti-brand-react",
+      "label": "React / Vite"
+    },
+    {
+      "icon": "ti-cube",
+      "label": "Three.js (3D)"
+    },
+    {
+      "icon": "ti-file-3d",
+      "label": "STEP import"
+    },
+    {
+      "icon": "ti-file-text",
+      "label": "PDF / DXF drawing import"
+    },
+    {
+      "icon": "ti-eye",
+      "label": "3D Computer Vision (simulated)"
+    },
+    {
+      "icon": "ti-robot",
+      "label": "Robotics Simulation"
+    },
+    {
+      "icon": "ti-sparkles",
+      "label": "AI-assisted development with Claude"
+    }
+  ],
+  "sections": [
+    {
+      "label": "What I built",
+      "items": [
+        "Complete or not: every part, bolt and hole in the CAD is checked for being there, in its place and the right size.",
+        "Distances: from hole to hole, bolt to bolt or edge to hole, and the length and width of a plate. The app suggests a set, and you add or remove what you like.",
+        "Your own drawing: load a PDF or DXF from your CAD, and the app takes over the dimensions and tolerances it can measure. You confirm them before anything is checked.",
+        "Clear results: good, missing, out of place, too close to tell or not clear. An assembly is never called good while something is unclear.",
+        "Easy to see: all measurements on the 3D model, on the camera picture, or in a drawing of the result that you can save. There is also a table for your spreadsheet.",
+        "The underside too: turn the assembly over for a second check, and both go into one report.",
+        "Your files stay with you: CAD files and drawings do not leave your computer."
+      ]
+    },
+    {
+      "label": "Results (simulated)",
+      "items": [
+        "Mistakes: in 48 checks with 52 mistakes at parts and holes, 48 were found. The other 4 were marked as not clear, so that a person looks. None was passed as good, and there was one false alarm.",
+        "Plates cut too long or too short: 22 of 24 found, and 2 were reported as not measured.",
+        "Distances: 95 of 100 were within 0.10 mm on my two samples and within 0.14 mm on harder CAD files. The largest error was 0.34 mm.",
+        "These checks used bright steel, a tolerance of ±0.5 mm and mistakes of about 1 mm or more. Smaller mistakes were not tried.",
+        "A real camera will be less exact. My estimate is ±0.3 to ±0.5 mm, and it still has to be confirmed on a real assembly."
+      ]
+    },
+    {
+      "label": "What I learned",
+      "items": [
+        "My own samples were too easy. I tried nine CAD parts that other people had published, and they showed faults that my samples never did. Good holes on a round part, for example, were called missing. I corrected these and measured again.",
+        "\"Not clear\" is a useful answer. A check that asks a person to look is better than one that guesses.",
+        "The tolerance decides what a camera can confirm. A 9 mm hole with ±0.2 mm is too tight for this one, so the app says so and does not call it good.",
+        "People think in drawings. Showing the measured numbers the way a drawing does made the result much easier to read than a list."
+      ]
+    },
+    {
+      "label": "Next steps",
+      "items": [
+        "Trying it on pictures of a real assembly from a real camera, before adding anything else.",
+        "Heights, round outlines and assemblies larger than 280 mm.",
+        "Surface finish and cracks, as a later step.",
+        "I am looking for pilot partners who check assemblies by hand today."
+      ]
+    }
+  ],
+  "restricted": {
+    "enabled": true,
+    "label": "Technical details are available on request",
+    "items": [
+      "How parts, holes and edges are recognised and measured",
+      "Full test reports",
+      "Hardware concept for a real cell"
+    ]
+  }
+}
