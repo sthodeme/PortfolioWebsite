@@ -67,7 +67,7 @@ async function gallery() {
 // ---------- tool screen ----------
 function open(tool) {
   leave(); $('#back').hidden = false; document.title = tool.title + ' – Vision Toolbox'; scrollTo(0, 0);
-  const st = { model: tool.models.find(m => m.photo) || tool.models[0], chosen: false, live: null, most: 0, multi: false, checked: [], ex: [], rubber: null, alike: true, gpu: '', threshold: tool.threshold ?? 0.5, off: new Set(), blur: true, wait: 5, sens: 1, src: null, res: null, log: [], plates: [], part: null, run: 0, facing: 'environment', name: 'result' };
+  const st = { model: tool.models.find(m => m.photo) || tool.models[0], chosen: false, live: null, most: 0, multi: false, checked: [], ex: [], rubber: null, alike: true, gpu: '', split: false, fine: 17, threshold: tool.threshold ?? 0.5, off: new Set(), blur: true, wait: 5, sens: 1, src: null, res: null, log: [], plates: [], part: null, run: 0, facing: 'environment', name: 'result' };
   const counting = tool.task === 'count', canvas = el('canvas', { hidden: true, className: counting ? 'touch' : '' }), ctx = canvas.getContext('2d');
   const empty = el('p', { className: 'empty', textContent: tool.task === 'surface' ? 'First teach the app with photos of good parts, then check a photo.' : counting ? 'Choose a photo, then draw a box around one of the objects you want to count.' : 'Choose a photo, a video or the camera to start. You can also drop a file here.' });
   const stage = el('div', { className: 'stage' }, empty, canvas), status = el('p', { className: 'status', role: 'status' }), bar = el('progress', { hidden: true, max: 1 });
@@ -159,17 +159,36 @@ function open(tool) {
   }
   function badge(n, f, u) { const t = `Total: ${n}`; ctx.font = `600 ${18 * u}px system-ui, sans-serif`; const tw = ctx.measureText(t).width + 16 * u; ctx.fillStyle = 'rgba(26,22,18,.85)'; ctx.fillRect(8 * u, f.height - 36 * u, tw, 28 * u); ctx.fillStyle = '#fff'; ctx.fillText(t, 16 * u, f.height - 31 * u); }
 
+  // The picture to download: the color groups go in a strip below, so they hide nothing.
+  function finished() {
+    const split = counting && st.res && colors(byRow(shown())); if (!split) return canvas;
+    const W = canvas.width, u = Math.max(W, canvas.height) / 640, out = document.createElement('canvas'), x = out.getContext('2d'), font = `600 ${15 * u}px system-ui, sans-serif`; x.font = font;
+    let cx = 14 * u, line = 0; const put = split.groups.map(q => { const t = `${q.name}: ${q.n}`, w = x.measureText(t).width + 40 * u; if (cx + w > W && cx > 14 * u) { cx = 14 * u; line++; } const at = { t, q, cx, line }; cx += w; return at; });
+    out.width = W; out.height = canvas.height + (line * 26 + 40) * u; x.fillStyle = '#1A1612'; x.fillRect(0, 0, W, out.height); x.drawImage(canvas, 0, 0); x.font = font; x.textBaseline = 'middle';
+    for (const { t, q, cx, line } of put) { const y = canvas.height + (line * 26 + 20) * u; x.beginPath(); x.arc(cx + 7 * u, y, 7 * u, 0, 7); x.fillStyle = q.css; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = u; x.stroke(); x.fillStyle = '#fff'; x.fillText(t, cx + 20 * u, y); }
+    return out;
+  }
+
   // ----- counting: a dragged box is an example, a tap adds or removes a mark -----
   const ASK = 'Draw a box around one of the objects you want to count.';
   const byRow = items => { const h = items.map(i => i.box[3]).sort((a, b) => a - b)[items.length >> 1] || 1, row = i => Math.round((i.box[1] + i.box[3] / 2) / h); return items.sort((a, b) => row(a) - row(b) || a.box[0] - b.box[0]); };
+  // The color groups of the marked objects, kept until a mark or a setting changes.
+  let colorKey = '', colorNow = null, pixels = null;
+  function colors(list) {
+    if (!st.split || !list.length) return null;
+    const key = st.fine + '|' + list.map(i => i.box.map(Math.round).join()).join('|'); if (pixels?.src === st.src && key === colorKey) return colorNow;
+    if (pixels?.src !== st.src) pixels = { src: st.src, d: st.src.getContext('2d').getImageData(0, 0, st.src.width, st.src.height).data };
+    colorKey = key; return colorNow = colorGroups(pixels.d, st.src.width, st.src.height, list.map(i => i.box), st.fine);
+  }
   function drawCount(r, f, u) {
-    const list = byRow((r?.items || []).filter(visible));
+    const list = byRow((r?.items || []).filter(visible)), split = colors(list);
     const sides = list.map(i => Math.min(i.box[2], i.box[3])).sort((a, b) => a - b), num = sides[sides.length >> 1] > 22 * u;
     list.forEach((i, n) => {
       const [x, y, w, h] = i.box, cx = x + w / 2, cy = y + h / 2, side = Math.min(w, h), q = num ? 9 * u : Math.max(2.5 * u, Math.min(5 * u, side * 0.28));
-      ctx.lineWidth = 1.5 * u; ctx.strokeStyle = ctx.fillStyle = i.hand ? '#3E7BD6' : '#1F8A4E'; if (!i.hand) ctx.strokeRect(x, y, w, h);
-      ctx.beginPath(); ctx.arc(cx, cy, q, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke();
-      if (num) { ctx.fillStyle = '#fff'; ctx.font = `600 ${(n > 98 ? 8 : 10) * u}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n + 1, cx, cy + 0.5 * u); ctx.textAlign = 'start'; ctx.textBaseline = 'top'; }
+      const own = split?.groups[split.of[n]], ink = own?.light ? '#1A1612' : '#fff';
+      ctx.lineWidth = 1.5 * u; ctx.strokeStyle = ctx.fillStyle = own ? own.css : i.hand ? '#3E7BD6' : '#1F8A4E'; if (!i.hand) ctx.strokeRect(x, y, w, h);
+      ctx.beginPath(); ctx.arc(cx, cy, q, 0, 7); ctx.fill(); ctx.strokeStyle = ink; ctx.stroke();
+      if (num) { ctx.fillStyle = ink; ctx.font = `600 ${(n > 98 ? 8 : 10) * u}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n + 1, cx, cy + 0.5 * u); ctx.textAlign = 'start'; ctx.textBaseline = 'top'; }
     });
     ctx.strokeStyle = '#F08A24'; ctx.lineWidth = 3 * u; for (const b of [...st.ex, st.rubber]) if (b) ctx.strokeRect(...b);
     if (list.length) badge(list.length, f, u);
@@ -188,7 +207,7 @@ function open(tool) {
       say(e.message);
     }
   }
-  let chip = null;
+  let chip = null, splitBox = null;
   if (counting) {
     let from = null;
     const at = e => { const r = canvas.getBoundingClientRect(); return [Math.max(0, Math.min(canvas.width, (e.clientX - r.left) * canvas.width / r.width)), Math.max(0, Math.min(canvas.height, (e.clientY - r.top) * canvas.height / r.height)), canvas.width / r.width]; };
@@ -315,6 +334,7 @@ function open(tool) {
     else if (tool.task === 'plates') {
       out.push(st.plates.length ? rows(['Number plate', 'Sure', 'Seen', ''], st.plates.map(p => { const i = el('input', { type: 'text', value: p.text, ariaLabel: 'Number plate text' }); i.oninput = () => { p.text = i.value; p.key = i.value.toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, ''); p.edited = true; }; return [i, p.edited ? 'corrected' : pct(p.conf), String(p.seen), el('button', { type: 'button', className: 'link', textContent: 'Remove', onclick: () => { st.plates.splice(st.plates.indexOf(p), 1); renderTable(); } })]; })) : el('p', { textContent: items.length ? 'A plate was found, but the text could not be read.' : 'No number plate found.' }));
     } else if (counting) {
+      const split = colors(byRow([...items])); if (split) { const t = rows(['Color', 'Count'], split.groups.map(q => { const s = el('span', { className: 'dot' }); s.style.background = q.css; return [el('span', {}, s, q.name[0].toUpperCase() + q.name.slice(1)), String(q.n)]; })); t.className = 'colors'; out.push(t); }
       const hand = items.filter(i => i.hand).length, gone = st.res.items.filter(i => i.gone && i.score >= st.threshold && !(st.alike && i.other)).length;
       out.push(rows(['Marks', 'Count'], [['Found by the app', String(items.length - hand + gone)], ['Added by you', String(hand)], ['Removed by you', String(gone)]]));
     } else if (tool.task === 'classify') out.push(rows(['Class', 'Sure'], st.res.items.map(i => [label(i), pct(i.score)])));
@@ -335,7 +355,7 @@ function open(tool) {
     if (tool.task === 'plates') { head = ['number_plate', 'confidence', 'corrected_by_hand', 'times_seen', 'seconds_from_start', 'date_time']; body = st.plates.map(p => [p.text, p.conf.toFixed(2), p.edited ? 'yes' : 'no', p.seen, p.first.toFixed(1), p.at.toISOString()]); }
     else if (tool.task === 'surface') { head = ['seconds', 'difference', 'limit', 'result']; body = (live ? st.log : [{ t: 0, score: st.res.score, bad: st.res.score > limit() }]).map(r => [r.t.toFixed(1), r.score.toFixed(4), limit().toFixed(4), r.bad ? 'different' : 'good']); }
     else if (tool.task === 'fall') { if (live) { head = ['event', 'from_seconds', 'to_seconds', 'date_time']; body = st.log.map(e => ['lying down', e.from.toFixed(1), e.to.toFixed(1), e.at.toISOString()]); } else { head = ['person', 'posture', 'x', 'y', 'width', 'height']; body = shown().map((i, n) => [n + 1, i.lying ? 'lying' : 'upright or sitting', ...box(i.box)]); } }
-    else if (counting) { head = ['number', 'x', 'y', 'width', 'height', 'marked_by']; body = byRow(shown()).map((i, n) => [n + 1, ...box(i.box), i.hand ? 'hand' : 'app']); }
+    else if (counting) { const list = byRow(shown()), split = colors(list); head = ['number', 'x', 'y', 'width', 'height', 'marked_by', ...(split ? ['color'] : [])]; body = list.map((i, n) => [n + 1, ...box(i.box), i.hand ? 'hand' : 'app', ...(split ? [split.groups[split.of[n]].name] : [])]); }
     else if (tool.task === 'classify') { head = ['seconds', 'class', 'confidence']; body = (live ? st.log : st.res.items.map(i => ({ ...i, t: 0 }))).map(r => [r.t.toFixed(1), label(r), r.score.toFixed(3)]); }
     else { head = ['seconds', 'object', 'confidence', 'x', 'y', 'width', 'height']; body = (live ? st.log : shown().map(i => ({ ...i, t: 0 }))).map(r => [r.t.toFixed(1), label(r), r.score.toFixed(3), ...box(r.box)]); }
     save(new Blob(['\ufeff' + [head, ...body].map(r => r.map(quote).join(',')).join('\n')], { type: 'text/csv' }), `${st.name}-${tool.id}.csv`);
@@ -354,7 +374,10 @@ function open(tool) {
     chip.onchange = () => { st.gpu = chip.value; st.loading = null; if (st.ex.length) count(); };
     const box = el('div', { hidden: true }, el('label', {}, 'Runs on', chip)); controls.push(box); navigator.gpu.requestAdapter().then(a => { box.hidden = !a; }).catch(() => {});
   }
-  if (counting) { const c = el('input', { type: 'checkbox', checked: true }); c.onchange = () => { st.alike = c.checked; draw(); if (st.res) renderTable(); }; controls.push(el('label', { className: 'check' }, c, 'Leave out things that look different')); }
+  if (counting) { const c = el('input', { type: 'checkbox', checked: true }); c.onchange = () => { st.alike = c.checked; draw(); if (st.res) renderTable(); }; controls.push(el('label', { className: 'check' }, c, 'Leave out things that look different'));
+    const s = splitBox = el('input', { type: 'checkbox' }), fine = slider('Color groups', 10, 36, 1, 46 - st.fine, v => v < 22 ? 'fewer' : v > 30 ? 'more' : 'balanced', v => { st.fine = 46 - v; }); fine.hidden = true; fine.className = 'fine';
+    s.onchange = () => { st.split = s.checked; fine.hidden = !s.checked; draw(); if (st.res) renderTable(); }; controls.push(el('label', { className: 'check' }, s, 'Split the count by color'), fine);
+  }
   if (tool.task === 'fall') controls.push(slider('Log after lying down for', 1, 30, 1, st.wait, v => v + ' s', v => { st.wait = v; }));
   if (tool.task === 'surface') {
     const list = el('select', { ariaLabel: 'Learned part' }), del = btn('Forget this part', async () => { if (!st.part) return; await store('parts', 'readwrite', s => s.delete(st.part.name)); st.part = null; fill(); });
@@ -376,8 +399,8 @@ function open(tool) {
       el('div', {}, el('h3', { textContent: '2. Check photos, video or camera' })), slider('Sensitivity', 0.7, 1.2, 0.02, st.sens, v => v < 0.9 ? 'low' : v > 1.06 ? 'high' : 'normal', v => { st.sens = v; }));
     fill();
   }
-  if (tool.samples?.length) controls.push(el('div', {}, el('h3', { textContent: 'Try an example' }), el('div', { className: 'thumbs' }, ...tool.samples.map(n => { const i = el('img', { alt: '' }); sampleUrl(n).then(u => { i.src = u; }); return el('button', { type: 'button', title: n, ariaLabel: 'Example ' + n.replace(/\.\w+$/, '').replace(/-/g, ' '), onclick: async () => photo(await sample(n), n, tool.examples?.[n]) }, i); }))));
-  controls.push(el('div', {}, el('h3', { textContent: 'Download' }), el('div', { className: 'row' }, btn('Picture', () => st.src ? canvas.toBlob(b => save(b, `${st.name}-${tool.id}.jpg`), 'image/jpeg', 0.92) : toast('There is no result yet.')), btn('List (CSV)', csv))));
+  if (tool.samples?.length) controls.push(el('div', {}, el('h3', { textContent: 'Try an example' }), el('div', { className: 'thumbs' }, ...tool.samples.map(n => { const i = el('img', { alt: '' }); sampleUrl(n).then(u => { i.src = u; }); return el('button', { type: 'button', title: n, ariaLabel: 'Example ' + n.replace(/\.\w+$/, '').replace(/-/g, ' '), onclick: async () => { if (splitBox && tool.splitDemo?.includes(n) !== splitBox.checked) splitBox.click(); photo(await sample(n), n, tool.examples?.[n]); } }, i); }))));
+  controls.push(el('div', {}, el('h3', { textContent: 'Download' }), el('div', { className: 'row' }, btn('Picture', () => st.src ? finished().toBlob(b => save(b, `${st.name}-${tool.id}.jpg`), 'image/jpeg', 0.92) : toast('There is no result yet.')), btn('List (CSV)', csv))));
   if (tool.note) controls.push(el('p', { className: 'note', textContent: tool.note }));
   if (tool.own) controls.push(btn('Delete this model', async () => { if (delBtnArmed) { await store('models', 'readwrite', s => s.delete(tool.id)); gallery(); } else { delBtnArmed = true; toast('Press again to delete this model from this browser.'); setTimeout(() => { delBtnArmed = false; }, 5000); } }));
   let delBtnArmed = false;

@@ -24,7 +24,7 @@ Licence texts: Apache 2.0, https://www.apache.org/licenses/LICENSE-2.0 and MIT, 
 | Circuit boards | VisA dataset (Amazon Science), resized, https://github.com/amazon-science/spot-diff | CC BY 4.0 |
 | Person lying and standing | Fall Detection and Posture Classification Dataset, Patrick O. Ogbuitepu, resized, https://huggingface.co/datasets/pat2echo/fall-detection-posture-classification | CC BY 4.0 |
 | Portrait of astronaut Eileen Collins | NASA, from the scikit-image sample pictures | Public domain |
-| Chickpeas on a plate | Photo by the owner of this website | Used with permission |
+| Chickpeas on a plate, colored discs | Photos by the owner of this website | Used with permission |
 | Ancient coins | Brooklyn Museum, from the scikit-image sample pictures, enlarged | No known copyright restrictions |
 | Tray of nuts | Drawn for this app | - |
 | Coffee cup, cat | scikit-image sample pictures | CC0 |
