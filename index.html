@@ -430,12 +430,13 @@
   document.getElementById('hero-li-btn').href = owner.socials.linkedin;
 
   // Fact pills (no box, no GitHub)
+  const publicProjects = projects.filter(p => !['box-picking', 'assembly-check'].includes(p.slug));
   const facts = [
     { icon: 'ti-map-pin', text: owner.location },
     { icon: 'ti-certificate', text: 'International Design Patent' },
     { icon: 'ti-world', text: 'IN · MY · JP · DE' },
     { icon: 'ti-brain', text: 'AI Product Builder' },
-    { icon: 'ti-code', text: `${projects.length} Projects` }
+    { icon: 'ti-code', text: `${publicProjects.length} Projects` }
   ];
   document.getElementById('fact-strip').innerHTML = facts
     .map(f => `<span class="fact-pill"><i class="ti ${f.icon}" aria-hidden="true"></i>${f.text}</span>`)
@@ -451,8 +452,8 @@
   `).join('');
 
   // CTA count
-  const count = `${projects.length} project${projects.length !== 1 ? 's' : ''}`;
-  const breakdown = statusSummary(projects).replace(/, /g, ' · ');
+  const count = `${publicProjects.length} project${publicProjects.length !== 1 ? 's' : ''}`;
+  const breakdown = statusSummary(publicProjects).replace(/, /g, ' · ');
   document.getElementById('cta-sub').textContent = breakdown ? `${count} · ${breakdown}` : count;
 
   document.title = `${owner.name} — AI Product Developer`;

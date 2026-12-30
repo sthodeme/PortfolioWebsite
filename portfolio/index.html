@@ -17,12 +17,6 @@
       font-size: 15px;
       color: var(--col-text-muted);
     }
-    .portfolio-header a {
-      font-size: 13px;
-      color: var(--col-accent);
-      text-decoration: none;
-      font-weight: 500;
-    }
 
     .filter-bar {
       display: flex;
@@ -163,7 +157,6 @@
     <div class="label" style="margin-bottom:0.75rem">Portfolio</div>
     <h2>All projects</h2>
     <p id="portfolio-sub">MVP and production-ready AI products</p>
-    <p style="margin-top:0.75rem"><a href="PhysicalAI/index.html">PhysicalAI</a></p>
   </header>
 
   <div class="filter-bar fade-up delay-1" id="filter-bar">
@@ -215,7 +208,10 @@ const ICONS = {
   buildFooter(owner);
   document.getElementById('contact-li-btn').href = owner.socials.linkedin;
 
-  const sorted = [...projects].sort((a, b) => a.order - b.order);
+  const hiddenOnPortfolio = new Set(['box-picking', 'assembly-check']);
+  const sorted = [...projects]
+    .filter(p => !hiddenOnPortfolio.has(p.slug))
+    .sort((a, b) => a.order - b.order);
 
   function renderGrid(filter) {
     const filtered = filter === 'all' ? sorted : sorted.filter(p => normalizeStatus(p.status) === filter);
@@ -227,7 +223,7 @@ const ICONS = {
     grid.innerHTML = filtered.map((p, i) => {
       const icon = ICONS[p.slug] || ICONS.default;
       return `
-        <a href="${ROOT}portfolio/${['box-picking', 'assembly-check'].includes(p.slug) ? 'PhysicalAI/' + p.slug : p.slug.toLowerCase()}/index.html" class="proj-card fade-up" style="animation-delay:${0.1 + i * 0.07}s">
+        <a href="${ROOT}portfolio/${p.slug.toLowerCase()}/index.html" class="proj-card fade-up" style="animation-delay:${0.1 + i * 0.07}s">
           <div class="proj-card-top">
             <div>
               ${statusBadge(p.status)}
@@ -260,7 +256,7 @@ const ICONS = {
 
   // Portfolio sub
   document.getElementById('portfolio-sub').textContent =
-    `${projects.length} project${projects.length !== 1 ? 's' : ''} — ${statusSummary(projects)}`;
+    `${sorted.length} project${sorted.length !== 1 ? 's' : ''} — ${statusSummary(sorted)}`;
 
   document.title = `Portfolio — ${owner.name}`;
   } catch (err) {
