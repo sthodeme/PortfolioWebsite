@@ -10,10 +10,12 @@ window.CATALOG = [
   {
     id: 'objects', task: 'detect', icon: '◳', title: 'Object detection',
     tagline: 'Finds and counts 80 everyday things: people, vehicles, animals, furniture, food.',
-    note: 'Use Fast for the live camera and Accurate for photos.',
+    note: 'The app uses the fastest model for the live camera and a better one for photos and videos. You can choose another one above.',
     threshold: 0.5, samples: ['coffee.jpg', 'cat.jpg'],
     models: [
-      { id: 'yolox_tiny', name: 'Fast', full: 'YOLOX-Tiny', mb: 20.2, licence: 'Apache 2.0', source: 'https://huggingface.co/hr16/yolox-onnx',
+      { id: 'yolox_nano', name: 'Fastest', full: 'YOLOX-Nano', mb: 3.7, licence: 'Apache 2.0', source: 'https://huggingface.co/hr16/yolox-onnx', live: true, threshold: 0.35,
+        labels: COCO80, input: { w: 416, h: 416, fit: 'corner', pad: 114, bgr: true, scale: 1 }, output: 'yolox' },
+      { id: 'yolox_tiny', name: 'Balanced', full: 'YOLOX-Tiny', photo: true, mb: 20.2, licence: 'Apache 2.0', source: 'https://huggingface.co/hr16/yolox-onnx',
         labels: COCO80, input: { w: 416, h: 416, fit: 'corner', pad: 114, bgr: true, scale: 1 }, output: 'yolox' },
       { id: 'rfdetr', name: 'Accurate', full: 'RF-DETR Nano', mb: 28.8, licence: 'Apache 2.0', source: 'https://huggingface.co/onnx-community/rfdetr_nano-ONNX',
         labels: COCO91, input: { w: 384, h: 384, ...IMAGENET }, output: 'detr' },

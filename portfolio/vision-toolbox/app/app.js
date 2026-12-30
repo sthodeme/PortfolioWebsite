@@ -58,7 +58,7 @@ async function gallery() {
   const own = await all('models');
   const card = (t, sub) => { const c = el('button', { className: 'card', type: 'button', onclick: () => open(t) }, el('span', { className: 'ic', textContent: t.icon }), el('b', { textContent: t.title }), el('p', { textContent: t.tagline }), el('small', { textContent: sub })); c.dataset.tool = t.id; return c; };
   const g = el('div', { className: 'grid' },
-    ...CATALOG.map(t => card(t, `${t.models.map(m => m.full).join(' or ')} · ${[...new Set(t.models.map(m => m.licence))].join(', ')} · ${t.models.map(m => m.mb < 1 ? 'under 1' : Math.round(m.mb)).join(' or ')} MB`)),
+    ...CATALOG.map(t => card(t, `${t.models.map(m => m.full).join(', ')} · ${[...new Set(t.models.map(m => m.licence))].join(', ')} · ${t.models.map(m => m.mb < 1 ? 'under 1' : Math.round(m.mb)).join(', ')} MB`)),
     ...own.map(o => card(o.tool, `Your own model · ${(o.bytes.byteLength / 1e6).toFixed(1)} MB`)),
     el('button', { className: 'card add', type: 'button', onclick: addModel, id: 'add' }, el('span', { className: 'ic', textContent: '+' }), el('b', { textContent: 'Add your own model' }), el('p', { textContent: 'Upload an ONNX detection or classification model. The app looks at it and suggests the settings.' })));
   main.replaceChildren(el('h1', { textContent: 'What should the camera look for?' }), el('p', { className: 'lead', textContent: 'Pick a tool, then give it a photo, a video or the live camera. The model runs on your own phone or laptop, so your pictures never leave it.' }), g);
@@ -67,7 +67,7 @@ async function gallery() {
 // ---------- tool screen ----------
 function open(tool) {
   leave(); $('#back').hidden = false; document.title = tool.title + ' – Vision Toolbox'; scrollTo(0, 0);
-  const st = { model: tool.models[0], threshold: tool.threshold ?? 0.5, off: new Set(), blur: true, wait: 5, sens: 1, src: null, res: null, log: [], plates: [], part: null, run: 0, facing: 'environment', name: 'result' };
+  const st = { model: tool.models.find(m => m.photo) || tool.models[0], chosen: false, live: null, threshold: tool.threshold ?? 0.5, off: new Set(), blur: true, wait: 5, sens: 1, src: null, res: null, log: [], plates: [], part: null, run: 0, facing: 'environment', name: 'result' };
   const canvas = el('canvas', { hidden: true }), ctx = canvas.getContext('2d');
   const empty = el('p', { className: 'empty', textContent: tool.task === 'surface' ? 'First teach the app with photos of good parts, then check a photo.' : 'Choose a photo, a video or the camera to start. You can also drop a file here.' });
   const stage = el('div', { className: 'stage' }, empty, canvas), status = el('p', { className: 'status', role: 'status' }), bar = el('progress', { hidden: true, max: 1 });
@@ -81,28 +81,59 @@ function open(tool) {
   const sources = el('div', { className: 'row bar' }, btn('Photo', () => pick('image/*', f => photo(f[0])), 'main'), btn('Video', () => pick('video/*', f => video(f[0]))), camBtn, flipBtn, stopBtn);
   let stream = null;
 
-  function stop(text) { st.run++; stream?.getTracks().forEach(t => t.stop()); stream = null; stopBtn.hidden = flipBtn.hidden = true; bar.hidden = true; if (text) say(text); }
+  function stop(text) { st.run++; if (st.live) { cancelAnimationFrame(st.live.raf); st.live = null; draw(); } stream?.getTracks().forEach(t => t.stop()); stream = null; stopBtn.hidden = flipBtn.hidden = true; bar.hidden = true; if (text) say(text); }
   leave = () => stop();
   const load = async () => {
     say('Loading the model…'); bar.hidden = false; bar.removeAttribute('value');
     try { await loadModel(st.model, v => v == null ? bar.removeAttribute('value') : (bar.value = v)); } finally { bar.hidden = true; }
   };
+  // Until the user picks a model: the fastest one for the camera, a better one for photos and videos.
+  let picker = null;
+  const setModel = m => {
+    st.model = m; if (picker) picker.value = m.id;
+    if (!st.touched && tool.threshold != null) { st.threshold = m.threshold ?? tool.threshold; const i = panel.querySelector('.sure input'); if (i) { i.value = st.threshold; panel.querySelector('.sure output').textContent = pct(st.threshold); } }
+  };
+  const auto = live => { if (!st.chosen && tool.models.length > 1) setModel(tool.models.find(m => live ? m.live : m.photo) || tool.models[0]); };
   const canRun = () => { if (tool.task === 'surface' && !st.part) { toast('Teach the good parts first, or use the example.'); return false; } return true; };
 
-  async function analyse(source, w, h, quick) {
-    const k = Math.min(1, 1600 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k);
+  async function analyse(source, w, h, quick, max = 1600) {
+    const k = Math.min(1, max / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k);
     const frame = new OffscreenCanvas(W, H); frame.getContext('2d').drawImage(source, 0, 0, W, H);
     const image = await createImageBitmap(frame), m = st.model;
     const res = await send('run', { task: tool.task, id: m.id, input: m.input, output: m.output, threshold: st.threshold, image, quick }, [image]);
     return { res, frame };
   }
   function show(frame, res) { st.src = frame; st.res = res; draw(); }
-  const shown = () => (st.res?.items || []).filter(i => i.score >= st.threshold && !st.off.has(i.cls));
+  const visible = i => i.score >= st.threshold && !st.off.has(i.cls), shown = () => (st.res?.items || []).filter(visible);
   const label = i => st.model.labels?.[i.cls] ?? 'class ' + i.cls;
 
-  function draw() {
-    const f = st.src, r = st.res; if (!f) return;
-    empty.hidden = true; canvas.hidden = false; canvas.width = f.width; canvas.height = f.height; ctx.drawImage(f, 0, 0);
+  // Live view: the camera picture runs at full speed, and the boxes glide to the latest result.
+  function follow(res, frame) {
+    const L = st.live, old = L.items, fresh = [];
+    for (const n of res.items || []) {
+      let best = null, bo = 0.15; for (const o of old) if (!o.used && o.to.cls === n.cls) { const v = overlap(o.to.box, n.box); if (v > bo) { bo = v; best = o; } }
+      if (best) { best.used = true; fresh.push({ to: n, box: best.box, kp: best.kp, missed: 0 }); } else fresh.push({ to: n, box: [...n.box], kp: n.kp?.map(p => [...p]), missed: 0 });
+    }
+    for (const o of old) if (!o.used && o.missed < 1) fresh.push({ ...o, missed: o.missed + 1 });   // one missed picture does not make a box flicker
+    L.items = fresh; L.res = res; L.w = frame.width; L.h = frame.height;
+  }
+  const overlap = (a, b) => { const x = Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])), y = Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1])); return x * y / (a[2] * a[3] + b[2] * b[3] - x * y || 1); };
+  function paint(now) {
+    const L = st.live; if (!L) return; L.raf = requestAnimationFrame(paint);
+    const v = L.video; if (!v.videoWidth || synced()) return;
+    const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k), pull = 1 - Math.exp(-(now - (L.at || now)) / 70); L.at = now;
+    if (L.frame?.width !== w || L.frame?.height !== h) L.frame = new OffscreenCanvas(w, h);
+    L.frame.getContext('2d').drawImage(v, 0, 0, w, h);
+    const s = L.w ? w / L.w : 1, scale = b => b.map(x => x * s);
+    for (const o of L.items) { o.box = o.box.map((x, i) => x + (o.to.box[i] - x) * pull); if (o.kp) o.kp = o.kp.map((p, i) => [p[0] + (o.to.kp[i][0] - p[0]) * pull, p[1] + (o.to.kp[i][1] - p[1]) * pull, o.to.kp[i][2]]); }
+    draw(L.frame, L.res && { ...L.res, items: L.items.map(o => ({ ...o.to, box: scale(o.box), kp: o.kp?.map(p => [p[0] * s, p[1] * s, p[2]]) })) });
+  }
+  // Blurred faces are only shown together with the picture they were found in, so a moving face never slips out of the blur.
+  const synced = () => tool.task === 'faces' && st.blur;
+
+  function draw(f = st.src, r = st.res) {
+    if (!f) return;
+    empty.hidden = true; canvas.hidden = false; if (canvas.width !== f.width || canvas.height !== f.height) { canvas.width = f.width; canvas.height = f.height; } ctx.drawImage(f, 0, 0);
     const u = Math.max(f.width, f.height) / 640; ctx.lineWidth = 2.5 * u; ctx.font = `600 ${14 * u}px system-ui, sans-serif`; ctx.textBaseline = 'top';
     if (!r) return;
     if (r.map) {
@@ -111,7 +142,7 @@ function open(tool) {
       x.putImageData(d, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(m, 0, 0, f.width, f.height); return;
     }
     if (tool.task === 'classify') return;
-    for (const i of shown()) {
+    for (const i of r.items.filter(visible)) {
       const [x, y, w, h] = i.box;
       if (tool.task === 'faces' && st.blur) { blurBox(f, x, y, w, h); continue; }
       const c = tool.task === 'fall' ? (i.lying ? '#D1483A' : '#2F9E62') : COLORS[i.cls % COLORS.length]; ctx.strokeStyle = ctx.fillStyle = c;
@@ -157,7 +188,7 @@ function open(tool) {
 
   // ----- sources -----
   async function photo(file, name) {
-    if (!canRun()) return; stop(); reset(); const run = st.run; st.name = (name || file.name || 'photo').replace(/\.\w+$/, '');
+    if (!canRun()) return; stop(); auto(false); reset(); const run = st.run; st.name = (name || file.name || 'photo').replace(/\.\w+$/, '');
     try {
       const im = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => { throw new Error('This picture could not be opened. Try a JPG or PNG.'); });
       const k = Math.min(1, 1600 / Math.max(im.width, im.height)), f = new OffscreenCanvas(im.width * k, im.height * k); f.getContext('2d').drawImage(im, 0, 0, f.width, f.height); show(f, null); results.replaceChildren();
@@ -167,7 +198,7 @@ function open(tool) {
     } catch (e) { say(e.message); }
   }
   async function video(file) {
-    if (!canRun()) return; stop(); reset(); const run = st.run; st.name = file.name.replace(/\.\w+$/, ''); st.mode = 'video';
+    if (!canRun()) return; stop(); auto(false); reset(); const run = st.run; st.name = file.name.replace(/\.\w+$/, ''); st.mode = 'video';
     const v = el('video', { muted: true, playsInline: true, preload: 'auto', src: URL.createObjectURL(file) });
     const until = (ev, act) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('This video could not be read. Try an MP4 file.')), 15000); v.addEventListener(ev, () => { clearTimeout(t); ok(); }, { once: true }); v.addEventListener('error', () => { clearTimeout(t); no(new Error('This video could not be opened. Try an MP4 file.')); }, { once: true }); act?.(); });
     try {
@@ -187,15 +218,15 @@ function open(tool) {
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: st.facing, width: { ideal: 1280 } }, audio: false });
       if (run !== st.run) return s.getTracks().forEach(t => t.stop()); stream = s;
-      const v = el('video', { muted: true, playsInline: true, srcObject: s }); await v.play();
+      const v = el('video', { muted: true, playsInline: true, srcObject: s }); await v.play(); auto(true); st.src = st.res = null; st.live = { video: v, items: [] }; st.live.raf = requestAnimationFrame(paint);
       flipBtn.hidden = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput').length < 2;
       stopBtn.hidden = false; await load(); reset(); const t0 = performance.now(); let avg = 0;
       while (run === st.run) {
         if (!v.videoWidth) { await new Promise(r => setTimeout(r, 50)); continue; }
-        const b = performance.now(), a = await analyse(v, v.videoWidth, v.videoHeight, true); if (run !== st.run) return;
-        show(a.frame, a.res); record((performance.now() - t0) / 1000, true); table();
-        const ms = performance.now() - b; avg = avg ? avg * 0.8 + ms * 0.2 : ms; say(`Live, ${(1000 / avg).toFixed(1)} pictures per second`);
-        await new Promise(r => setTimeout(r, 10));
+        const b = performance.now(), a = await analyse(v, v.videoWidth, v.videoHeight, true, tool.task === 'plates' ? 1280 : 640); if (run !== st.run) return;
+        st.src = a.frame; st.res = a.res; if (synced()) draw(); else follow(a.res, a.frame); record((performance.now() - t0) / 1000, true); table();
+        const ms = performance.now() - b; avg = avg ? avg * 0.8 + ms * 0.2 : ms; say(`Live, checking ${(1000 / avg).toFixed(1)} pictures per second`);
+        await new Promise(r => setTimeout(r, 0));
       }
     } catch (e) { if (run === st.run) stop(e.name === 'NotAllowedError' ? 'The camera was not allowed. Allow it in the browser settings and try again.' : e.name === 'NotFoundError' ? 'No camera was found.' : e.message); }
   }
@@ -237,8 +268,8 @@ function open(tool) {
   const slider = (text, min, max, step, value, fmt, f) => { const o = el('output', { textContent: fmt(value) }), i = el('input', { type: 'range', min, max, step, value }); i.oninput = () => { o.textContent = fmt(+i.value); f(+i.value); draw(); if (st.res) renderTable(); }; return el('div', {}, el('label', {}, text, o, i)); };
   const again = () => { if (st.src && st.res && stopBtn.hidden && st.last) photo(st.last, st.name); };
   const controls = [];
-  if (tool.models.length > 1) { const s = el('select', { ariaLabel: 'Model' }, ...tool.models.map(m => el('option', { value: m.id, textContent: `${m.name}: ${m.full}, ${Math.round(m.mb)} MB` }))); s.onchange = () => { const live = !!stream; st.model = tool.models.find(m => m.id === s.value); st.off.clear(); live ? camera() : again(); }; controls.push(el('div', {}, el('label', {}, 'Model', s))); }
-  if (tool.threshold != null) { const lo = tool.thresholdMax ? 0.05 : Math.min(0.2, tool.threshold); controls.push(slider('How sure must it be?', lo, tool.thresholdMax || 0.95, 0.01, st.threshold, v => tool.thresholdMax ? (v < 0.08 ? 'finds more' : v > 0.12 ? 'fewer mistakes' : 'balanced') : pct(v), v => { const lower = v < st.asked; st.threshold = v; if (lower) { clearTimeout(st.t); st.t = setTimeout(again, 500); } })); }
+  if (tool.models.length > 1) { const s = picker = el('select', { ariaLabel: 'Model' }, ...tool.models.map(m => el('option', { value: m.id, textContent: `${m.name}: ${m.full}, ${Math.round(m.mb)} MB` }))); s.value = st.model.id; s.onchange = () => { const live = !!stream; st.chosen = true; setModel(tool.models.find(m => m.id === s.value)); st.off.clear(); live ? camera() : again(); }; controls.push(el('div', {}, el('label', {}, 'Model', s))); }
+  if (tool.threshold != null) { const lo = tool.thresholdMax ? 0.05 : Math.min(0.2, tool.threshold); const sure = slider('How sure must it be?', lo, tool.thresholdMax || 0.95, 0.01, st.threshold, v => tool.thresholdMax ? (v < 0.08 ? 'finds more' : v > 0.12 ? 'fewer mistakes' : 'balanced') : pct(v), v => { st.touched = true; const lower = v < st.asked; st.threshold = v; if (lower) { clearTimeout(st.t); st.t = setTimeout(again, 500); } }); sure.className = 'sure'; controls.push(sure); }
   if (tool.task === 'detect') { const i = el('input', { type: 'text', placeholder: 'All, or for example: person, car' }); i.oninput = () => { const want = i.value.toLowerCase().split(',').map(s => s.trim()).filter(Boolean); st.off = new Set(); if (want.length) (st.model.labels || []).forEach((l, k) => { if (l && !want.some(w => l.toLowerCase().includes(w))) st.off.add(k); }); draw(); renderTable(); }; controls.push(el('div', {}, el('label', {}, 'Show only', i))); }
   if (tool.task === 'faces') { const c = el('input', { type: 'checkbox', checked: true }); c.onchange = () => { st.blur = c.checked; draw(); }; controls.push(el('label', { className: 'check' }, c, 'Blur the faces')); }
   if (tool.task === 'fall') controls.push(slider('Log after lying down for', 1, 30, 1, st.wait, v => v + ' s', v => { st.wait = v; }));
