@@ -4,7 +4,7 @@ All models run on the visitor's device. The licences below are those stated by t
 
 | Used for | Model | Publisher's page | Licence |
 |---|---|---|---|
-| Object detection, fast | YOLOX-Tiny (Megvii) | https://huggingface.co/hr16/yolox-onnx | Apache 2.0 |
+| Object detection, fastest and balanced | YOLOX-Nano and YOLOX-Tiny (Megvii) | https://huggingface.co/hr16/yolox-onnx | Apache 2.0 |
 | Object detection, accurate | RF-DETR Nano (Roboflow), int8 | https://huggingface.co/onnx-community/rfdetr_nano-ONNX | Apache 2.0 |
 | Surface check | DINOv2 Small (Meta), int8 | https://huggingface.co/onnx-community/dinov2-small-ONNX | Apache 2.0 |
 | Finding number plates | RT-DETRv2 fine-tuned by Topurrra. Changed here: weights reduced to 8 bit | https://huggingface.co/Topurrra/rtdetr-license-plate-detection-onnx | Apache 2.0 |
