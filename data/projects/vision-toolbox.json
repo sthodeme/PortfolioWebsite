@@ -1,0 +1,103 @@
+{
+  "slug": "vision-toolbox",
+  "title": "Vision Toolbox",
+  "status": "prototype",
+  "statusDetail": "Working app, try it in your browser",
+  "tagline": "Pick a vision model, give it a photo, a video or your phone camera, and download the results. No upload, no server.",
+  "description": "Vision Toolbox is a small collection of ready-made computer vision models with one simple screen for each: object detection, a surface check for parts, number plates, faces and fall detection. You can also add your own model. The models run inside the browser on your phone or laptop, so your pictures and videos never leave the device.",
+  "problem": "Many good vision models are free to use, but trying one usually means installing software or sending pictures to a server. That is a hurdle for a quick test, and a privacy question as soon as people, number plates or customer parts are in the picture.",
+  "LinkedInUrl": "",
+  "launchDate": "2026",
+  "liveUrl": "portfolio/vision-toolbox/app/index.html",
+  "githubUrl": "",
+  "screenshots": [
+    {
+      "file": "assets/images/projects/vision-toolbox/image1.jpg",
+      "caption": "The surface check learned from 12 good boards and marks a wrong part in red"
+    },
+    {
+      "file": "assets/images/projects/vision-toolbox/image2.jpg",
+      "caption": "The tools, each with its model and licence"
+    },
+    {
+      "file": "assets/images/projects/vision-toolbox/image3.jpg",
+      "caption": "Object detection with the settings that fit it"
+    },
+    {
+      "file": "assets/images/projects/vision-toolbox/image4.jpg",
+      "caption": "Number plates are read into a list you can correct (drawn example)"
+    },
+    {
+      "file": "assets/images/projects/vision-toolbox/image5.jpg",
+      "caption": "Faces are blurred before a photo is shared"
+    }
+  ],
+  "stack": [
+    {
+      "icon": "ti-brand-javascript",
+      "label": "JavaScript, no build step"
+    },
+    {
+      "icon": "ti-cpu",
+      "label": "ONNX Runtime Web (WebAssembly)"
+    },
+    {
+      "icon": "ti-eye",
+      "label": "YOLOX, RF-DETR, DINOv2, RT-DETRv2, PP-OCRv5, YuNet, MoveNet"
+    },
+    {
+      "icon": "ti-camera",
+      "label": "Photo, video and live camera"
+    },
+    {
+      "icon": "ti-device-mobile",
+      "label": "Phone and laptop"
+    },
+    {
+      "icon": "ti-sparkles",
+      "label": "AI-assisted development with Claude"
+    }
+  ],
+  "sections": [
+    {
+      "label": "What it does",
+      "items": [
+        "The screen adapts to the model: a class filter for objects, a list for number plates, blurring for faces, an event log for falls.",
+        "Surface check: show it at least 5 photos of good parts, and it marks what looks different on the next one.",
+        "Your own model: upload an ONNX file. The app looks at its inputs and outputs and suggests the settings.",
+        "Results as a marked picture and as a table (CSV).",
+        "After the first use, a tool also works offline."
+      ]
+    },
+    {
+      "label": "First measurements",
+      "items": [
+        "Surface check: after 12 good photos of one circuit board, 28 of 30 defective boards were marked. 4 of 25 good ones were marked too.",
+        "Number plates: 37 of 41 found, with 6 false finds. The text was fully right on 26 of 32 plates that a person could read in the photo. None were German plates.",
+        "Fall detection: 10 of 14 lying positions recognised in posed photos of one person, with 1 false alarm in 98 other positions.",
+        "These are small tests on public photos, and some settings were chosen on the same photos. Expect lower numbers elsewhere."
+      ]
+    },
+    {
+      "label": "Limits",
+      "items": [
+        "Fall detection is a demonstration, not a safety or medical device. It recognises lying down, not the fall itself.",
+        "Faces are found, not recognised. A face can be missed, so check a photo before you share it.",
+        "Number plates can be personal data. Record them only where you are allowed to."
+      ]
+    },
+    {
+      "label": "Next steps",
+      "items": [
+        "A depth camera for fall detection, using the height above the floor.",
+        "Faster live video with the graphics chip of the phone or laptop.",
+        "Trying the surface check on real parts."
+      ]
+    }
+  ],
+  "restricted": {
+    "enabled": false,
+    "label": "",
+    "items": []
+  }
+}
