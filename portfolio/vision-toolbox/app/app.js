@@ -46,9 +46,9 @@ async function modelBytes(id, note) {
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; note(total ? Math.min(1, n / total) : null); }
   return new Blob(parts).arrayBuffer();
 }
-async function loadModel(m, note = () => {}) {
+async function loadModel(m, note = () => {}, gpu = '') {
   await engine();
-  for (const id of [m.id, ...(m.extra || [])]) if (!await send('has', { id })) { const bytes = await modelBytes(id, note); note(null); await send('load', { id, bytes }, [bytes]); }
+  for (const id of [gpu ? m.gpu : m.id, ...(m.extra || [])]) if (!await send('has', { id })) { const bytes = await modelBytes(id, note); note(null); await send('load', { id, bytes, gpu: id === m.gpu && gpu }, [bytes]); }
 }
 
 // ---------- gallery ----------
@@ -67,7 +67,7 @@ async function gallery() {
 // ---------- tool screen ----------
 function open(tool) {
   leave(); $('#back').hidden = false; document.title = tool.title + ' – Vision Toolbox'; scrollTo(0, 0);
-  const st = { model: tool.models.find(m => m.photo) || tool.models[0], chosen: false, live: null, most: 0, multi: false, checked: [], ex: [], rubber: null, alike: true, threshold: tool.threshold ?? 0.5, off: new Set(), blur: true, wait: 5, sens: 1, src: null, res: null, log: [], plates: [], part: null, run: 0, facing: 'environment', name: 'result' };
+  const st = { model: tool.models.find(m => m.photo) || tool.models[0], chosen: false, live: null, most: 0, multi: false, checked: [], ex: [], rubber: null, alike: true, gpu: '', threshold: tool.threshold ?? 0.5, off: new Set(), blur: true, wait: 5, sens: 1, src: null, res: null, log: [], plates: [], part: null, run: 0, facing: 'environment', name: 'result' };
   const counting = tool.task === 'count', canvas = el('canvas', { hidden: true, className: counting ? 'touch' : '' }), ctx = canvas.getContext('2d');
   const empty = el('p', { className: 'empty', textContent: tool.task === 'surface' ? 'First teach the app with photos of good parts, then check a photo.' : counting ? 'Choose a photo, then draw a box around one of the objects you want to count.' : 'Choose a photo, a video or the camera to start. You can also drop a file here.' });
   const stage = el('div', { className: 'stage' }, empty, canvas), status = el('p', { className: 'status', role: 'status' }), bar = el('progress', { hidden: true, max: 1 });
@@ -87,7 +87,7 @@ function open(tool) {
   leave = () => stop();
   const load = async () => {
     say('Loading the model…'); bar.hidden = false; bar.removeAttribute('value');
-    try { await loadModel(st.model, v => v == null ? bar.removeAttribute('value') : (bar.value = v)); } finally { bar.hidden = true; }
+    try { await loadModel(st.model, v => v == null ? bar.removeAttribute('value') : (bar.value = v), st.gpu); } finally { bar.hidden = true; }
   };
   // Until the user picks a model: the fastest one for the camera, a better one for photos and videos.
   let picker = null;
@@ -178,12 +178,17 @@ function open(tool) {
     const run = ++st.run;
     try {
       await (st.loading ||= load().catch(e => { st.loading = null; throw e; })); if (run !== st.run) return;
-      say('Counting… this can take some seconds.'); bar.hidden = false; bar.removeAttribute('value');
-      const image = await createImageBitmap(st.src), res = await send('run', { task: 'count', id: st.model.id, threshold: 0.05, image, examples: st.ex, side: 768 }, [image]);
+      say(st.gpu ? 'Counting on the graphics chip… the first time takes longer.' : 'Counting… this can take some seconds.'); bar.hidden = false; bar.removeAttribute('value');
+      const image = await createImageBitmap(st.src), res = await send('run', { task: 'count', id: st.model.id, threshold: 0.05, image, examples: st.ex, gpu: st.gpu }, [image]);
       if (run !== st.run) return; bar.hidden = true; st.res = res; draw(); renderTable();
-      say(`Done in ${(res.ms / 1000).toFixed(1)} s. Tap a mark to remove it, or tap a missed object to add it.${st.ex.length < 3 ? ' If many are missed, draw a box around one more example.' : ''}`);
-    } catch (e) { if (run === st.run) { bar.hidden = true; say(e.message); } }
+      say(`Done in ${(res.ms / 1000).toFixed(1)} s${st.gpu ? ' on the graphics chip' : ''}. Tap a mark to remove it, or tap a missed object to add it.${st.ex.length < 3 ? ' If many are missed, draw a box around one more example.' : ''}`);
+    } catch (e) {
+      if (run !== st.run) return; bar.hidden = true;
+      if (st.gpu) { console.warn(e); st.gpu = ''; st.loading = null; if (chip) chip.value = ''; toast('The graphics chip of this device cannot run this model. Using the processor.'); return count(); }
+      say(e.message);
+    }
   }
+  let chip = null;
   if (counting) {
     let from = null;
     const at = e => { const r = canvas.getBoundingClientRect(); return [Math.max(0, Math.min(canvas.width, (e.clientX - r.left) * canvas.width / r.width)), Math.max(0, Math.min(canvas.height, (e.clientY - r.top) * canvas.height / r.height)), canvas.width / r.width]; };
@@ -344,6 +349,11 @@ function open(tool) {
   if (tool.threshold != null) { const lo = tool.thresholdMax ? 0.05 : Math.min(0.2, tool.threshold); const sure = slider(counting ? 'How similar must it be?' : 'How sure must it be?', lo, tool.thresholdMax || 0.95, 0.01, st.threshold, v => counting ? (v < 0.1 ? 'counts more' : v > 0.2 ? 'only very similar' : 'balanced') : tool.thresholdMax ? (v < 0.08 ? 'finds more' : v > 0.12 ? 'fewer mistakes' : 'balanced') : pct(v), v => { st.touched = true; const lower = !counting && v < st.asked; st.threshold = v; if (lower) { clearTimeout(st.t); st.t = setTimeout(again, 500); } }); sure.className = 'sure'; controls.push(sure); }
   if (tool.task === 'detect') { const i = el('input', { type: 'text', placeholder: 'All, or for example: person, car' }); i.oninput = () => { const want = i.value.toLowerCase().split(',').map(s => s.trim()).filter(Boolean); st.off = new Set(); if (want.length) (st.model.labels || []).forEach((l, k) => { if (l && !want.some(w => l.toLowerCase().includes(w))) st.off.add(k); }); draw(); renderTable(); }; controls.push(el('div', {}, el('label', {}, 'Show only', i))); }
   if (tool.task === 'faces') { const c = el('input', { type: 'checkbox', checked: true }); c.onchange = () => { st.blur = c.checked; draw(); }; controls.push(el('label', { className: 'check' }, c, 'Blur the faces')); }
+  if (counting && tool.models[0].gpu && !LOCAL && navigator.gpu) {   // offered only where the browser can use the graphics chip
+    chip = el('select', { ariaLabel: 'Runs on' }, el('option', { value: '', textContent: 'Processor' }), el('option', { value: new URL('ort/', location.href).href, textContent: 'Graphics chip (trial, 106 MB)' }));
+    chip.onchange = () => { st.gpu = chip.value; st.loading = null; if (st.ex.length) count(); };
+    const box = el('div', { hidden: true }, el('label', {}, 'Runs on', chip)); controls.push(box); navigator.gpu.requestAdapter().then(a => { box.hidden = !a; }).catch(() => {});
+  }
   if (counting) { const c = el('input', { type: 'checkbox', checked: true }); c.onchange = () => { st.alike = c.checked; draw(); if (st.res) renderTable(); }; controls.push(el('label', { className: 'check' }, c, 'Leave out things that look different')); }
   if (tool.task === 'fall') controls.push(slider('Log after lying down for', 1, 30, 1, st.wait, v => v + ' s', v => { st.wait = v; }));
   if (tool.task === 'surface') {

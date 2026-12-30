@@ -30,8 +30,8 @@ button,.btn,select,input[type=text],input[type=number],textarea{font:inherit;col
 .drop{outline:3px dashed var(--accent);outline-offset:-8px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bar{margin-bottom:12px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:16px}
-.panel>div{display:grid;gap:8px}
+.panel{grid-template-columns:minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:16px}
+.panel>div{display:grid;gap:8px;min-width:0}
 label{font-size:14.5px;font-weight:500}label output{float:right;font-weight:400;color:var(--soft)}
 input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 select,input[type=text],input[type=number],textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}

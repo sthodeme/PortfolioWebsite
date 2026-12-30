@@ -11,7 +11,7 @@ fs.writeFileSync(path.join(out, 'Vision Toolbox.html'), html);
 const write = (f, o) => fs.writeFileSync(path.join(out, 'data', f), `Object.assign(EMBED, ${JSON.stringify(o)});`);
 write('runtime.js', { engine: b64('engine.js'), ort: b64('ort/ort.wasm.bundle.min.mjs'), wasm: b64('ort/ort-wasm-simd-threaded.wasm'), dict: b64('models/ocr_dict.txt') });
 write('samples.js', { samples: Object.fromEntries(fs.readdirSync(path.join(app, 'samples')).map(f => [f, b64('samples/' + f)])) });
-for (const f of fs.readdirSync(path.join(app, 'models')).filter(f => f.endsWith('.onnx'))) write(f.replace('.onnx', '.js'), { [f.replace('.onnx', '')]: b64('models/' + f) });
+for (const f of fs.readdirSync(path.join(app, 'models')).filter(f => f.endsWith('.onnx') && f !== 'count_gpu.onnx')) write(f.replace('.onnx', '.js'), { [f.replace('.onnx', '')]: b64('models/' + f) });
 fs.mkdirSync(path.join(out, 'models'), { recursive: true });
 fs.copyFileSync(path.join(app, 'models/count-licence.txt'), path.join(out, 'models/count-licence.txt'));
 fs.writeFileSync(path.join(out, 'READ ME.txt'), 'Vision Toolbox\n\nDouble-click "Vision Toolbox.html". Chrome is recommended.\nKeep all files of this folder together. The first use of a tool takes a few seconds.\nPhotos and video stay on this computer.\n');

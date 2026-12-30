@@ -6,7 +6,7 @@ All models run on the visitor's device. The licences below are those stated by t
 |---|---|---|---|
 | Object detection, fastest and balanced | YOLOX-Nano and YOLOX-Tiny (Megvii) | https://huggingface.co/hr16/yolox-onnx | Apache 2.0 |
 | Object detection, accurate | RF-DETR Nano (Roboflow), int8 | https://huggingface.co/onnx-community/rfdetr_nano-ONNX | Apache 2.0 |
-| Counting similar objects | GeCo2 (Pelhan, Lukežič, Kristan, https://github.com/jerpelhan/GECO2), exported to ONNX and reduced to 8 bit by the project "how many?" (EiSiMo, MIT, https://github.com/EiSiMo/howmany). Its picture encoder is from SAM 2 (Meta), Apache 2.0 | https://huggingface.co/theys/geco2-int8-onnx | MIT |
+| Counting similar objects | GeCo2 (Pelhan, Lukežič, Kristan, https://github.com/jerpelhan/GECO2), exported to ONNX and reduced to 8 bit by the project "how many?" (EiSiMo, MIT, https://github.com/EiSiMo/howmany). Its picture encoder is from SAM 2 (Meta), Apache 2.0. Changed here: a second version of the file for the graphics chip | https://huggingface.co/theys/geco2-int8-onnx | MIT |
 | Surface check, and telling different things apart when counting | DINOv2 Small (Meta), int8 | https://huggingface.co/onnx-community/dinov2-small-ONNX | Apache 2.0 |
 | Finding number plates | RT-DETRv2 fine-tuned by Topurrra. Changed here: weights reduced to 8 bit | https://huggingface.co/Topurrra/rtdetr-license-plate-detection-onnx | Apache 2.0 |
 | Reading number plates | PP-OCRv5 Latin (PaddlePaddle) | https://huggingface.co/ogkalu/ppocr-v5-onnx | Apache 2.0 |

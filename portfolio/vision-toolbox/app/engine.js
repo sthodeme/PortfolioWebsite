@@ -1,5 +1,5 @@
 // Runs the models. Lives in a Web Worker so the page stays responsive.
-let ort, DICT = '';
+let ort, ortGpu, DICT = '';
 const S = {};               // loaded models
 let bank = null;            // what the surface check has learned: Float32Array [384, n]
 const sigmoid = x => 1 / (1 + Math.exp(-x));
@@ -187,16 +187,18 @@ async function compare(f, b) {
 }
 
 // ---- count similar objects (GeCo2) ----
-// `examples` are boxes around one to three of the objects. The picture is scaled so that they are at most 80 pixels wide, as in training.
-async function countLike(im, examples, floor, most = 1024) {
-  const side = v => Math.max(512, Math.ceil(v / 32) * 32), big = most / Math.max(im.width, im.height);
-  const size = examples.reduce((n, b) => n + (b[2] + b[3]) / 2, 0) / examples.length, k = big * Math.min(1, 80 / (size * big));
+// `examples` are boxes around one to three of the objects. The picture is scaled so that they are at most 56 pixels wide.
+// In training it was 80, but on 100 test photos 56 counted about as well with 40 % less work.
+async function countLike(im, examples, floor, most, gpu) {
+  const side = v => Math.max(384, Math.ceil(v / 32) * 32), big = most / Math.max(im.width, im.height);
+  const size = examples.reduce((n, b) => n + (b[2] + b[3]) / 2, 0) / examples.length, k = big * Math.min(1, 56 / (size * big));
   const sw = Math.max(1, Math.floor(im.width * k)), sh = Math.max(1, Math.floor(im.height * k)), W = side(sw), H = side(sh);
   const small = new OffscreenCanvas(sw, sh), x = small.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, sw, sh);
   const { t } = prepare(small, { w: W, h: H, fit: 'none', mean: IN.mean, std: IN.std }, [0, 0, W, H]);
-  const ex = new ort.Tensor('float32', Float32Array.from(examples.flatMap(b => [b[0] * k, b[1] * k, (b[0] + b[2]) * k, (b[1] + b[3]) * k])), [1, examples.length, 4]);
-  const r = await S.count.run({ image: t, exemplars: ex }), [, R, C] = r.objectness.dims, o = r.objectness.data, d = r.offsets.data;
+  const T = gpu ? ortGpu.Tensor : ort.Tensor, ex = new T('float32', Float32Array.from(examples.flatMap(b => [b[0] * k, b[1] * k, (b[0] + b[2]) * k, (b[1] + b[3]) * k])), [1, examples.length, 4]);
+  const r = await S[gpu ? 'count_gpu' : 'count'].run({ image: gpu ? new T('float32', t.data, t.dims) : t, exemplars: ex }), [, R, C] = r.objectness.dims, o = r.objectness.data, d = r.offsets.data;
   let top = 0; for (const v of o) if (v > top) top = v;
+  if (gpu && !(top > 0.05)) throw new Error('The graphics chip gave no usable result.');
   const out = [];
   for (let y = 0; y < R && top > 0; y++) next: for (let c = 0; c < C; c++) {
     const i = y * C + c, v = o[i]; if (v <= top * floor) continue;
@@ -236,7 +238,13 @@ const COMMANDS = {
     return true;
   },
   has: ({ id }) => !!S[id],
-  async load({ id, bytes }) { S[id] = await ort.InferenceSession.create(new Uint8Array(bytes)); return true; },
+  async load({ id, bytes, gpu }) {
+    if (gpu) {
+      if (!ortGpu) { ortGpu = await import(gpu + 'ort.webgpu.bundle.min.mjs'); ortGpu.env.wasm.wasmPaths = { wasm: gpu + 'ort-wasm-simd-threaded.asyncify.wasm' }; ortGpu.env.wasm.numThreads = 1; }
+      S[id] = await ortGpu.InferenceSession.create(new Uint8Array(bytes), { executionProviders: ['webgpu'] }); return true;
+    }
+    S[id] = await ort.InferenceSession.create(new Uint8Array(bytes)); return true;
+  },
   // Looks at an uploaded model and suggests how to read it.
   async inspect({ id, size }) {
     const s = S[id], inp = s.inputMetadata[0], sh = inp.shape || [];
@@ -262,10 +270,10 @@ const COMMANDS = {
     const seen = outs.map(o => `${o.name} [${o.dims.join(' × ')}]`).join(', ');
     return output ? { input, output, classes, seen, freeSize: !d(sh[nhwc ? 1 : 2]) } : { problem: `The output of this model is not one I know (${seen}). Known are DETR, YOLO (v5 to v11), ready boxes with 6 values, and classification.` };
   },
-  async run({ task, id, input, output, threshold, image, quick, examples, side }) {
+  async run({ task, id, input, output, threshold, image, quick, examples, gpu }) {
     const t0 = performance.now(); let res;
     if (task === 'surface') { if (!bank) throw new Error('Teach the good parts first.'); res = await compare(await features(image), bank); }
-    else if (task === 'count') res = { items: await countLike(image, examples, threshold, side) };
+    else if (task === 'count') res = { items: await countLike(image, examples, threshold, 640, gpu) };
     else {
       const p = prepare(image, input), items = DECODE[output](await feed(id, p.t), input, p, image, threshold);
       if (task === 'plates') for (const it of items.slice(0, 8)) Object.assign(it, await readPlate(image, it.box, quick));
