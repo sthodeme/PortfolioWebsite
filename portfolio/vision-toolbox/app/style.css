@@ -53,3 +53,4 @@ td input[type=text]{min-height:38px;padding:4px 8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .total{margin-bottom:10px;color:var(--soft);font-size:15px}.total strong{color:var(--text);font-size:18px;font-weight:600;margin-right:6px}
 .stage canvas.touch{touch-action:none;cursor:crosshair}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid var(--line);margin-right:8px;vertical-align:-2px}.colors{margin-bottom:12px}

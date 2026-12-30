@@ -20,6 +20,10 @@
       "caption": "One chickpea was marked as the example, and the app counted all 57"
     },
     {
+      "file": "assets/images/projects/vision-toolbox/image7.jpg",
+      "caption": "127 plastic discs, counted and split into five colors"
+    },
+    {
       "file": "assets/images/projects/vision-toolbox/image2.jpg",
       "caption": "The tools, each with its model and licence"
     },
@@ -67,7 +71,7 @@
       "label": "What it does",
       "items": [
         "The screen adapts to the model: a class filter for objects, a list for number plates, blurring for faces, an event log for falls.",
-        "Counting: draw a box around one object in a photo. Everything like it is marked, numbered and added up, and a tap corrects a mark.",
+        "Counting: draw a box around one object in a photo. Everything like it is marked, numbered and added up, and a tap corrects a mark. The total can also be split by color.",
         "Surface check: show it at least 5 photos of good parts, and it marks what looks different on the next one.",
         "Your own model: upload an ONNX file. The app looks at its inputs and outputs and suggests the settings.",
         "Results as a marked picture and as a table (CSV).",

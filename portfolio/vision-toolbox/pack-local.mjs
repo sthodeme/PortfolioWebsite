@@ -5,7 +5,7 @@ const app = path.join(path.dirname(fileURLToPath(import.meta.url)), 'app'), out 
 if (!out) { console.error('Usage: node pack-local.mjs <output folder>'); process.exit(1); }
 const b64 = f => fs.readFileSync(path.join(app, f)).toString('base64');
 fs.mkdirSync(path.join(out, 'data'), { recursive: true });
-for (const f of ['app.js', 'catalog.js', 'style.css', 'icon.svg', 'LICENCES.md']) fs.copyFileSync(path.join(app, f), path.join(out, f));
+for (const f of ['app.js', 'catalog.js', 'colors.js', 'style.css', 'icon.svg', 'LICENCES.md']) fs.copyFileSync(path.join(app, f), path.join(out, f));
 const html = fs.readFileSync(path.join(app, 'index.html'), 'utf8').replace(/<link rel="(manifest|apple-touch-icon)"[^>]*>\n/g, '').replace('<script src="catalog.js">', '<script>window.EMBED = {};</script>\n<script src="catalog.js">');
 fs.writeFileSync(path.join(out, 'Vision Toolbox.html'), html);
 const write = (f, o) => fs.writeFileSync(path.join(out, 'data', f), `Object.assign(EMBED, ${JSON.stringify(o)});`);
