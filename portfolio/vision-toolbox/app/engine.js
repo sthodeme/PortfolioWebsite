@@ -122,8 +122,8 @@ const DECODE = {
 };
 
 // ---- number plate text ----
-async function readLine(c) {
-  const w = Math.max(48, Math.min(640, Math.round(48 * c.width / c.height)));
+async function readLine(c, plain) {
+  const w = Math.max(48, Math.min(plain ? 2000 : 640, Math.round(48 * c.width / c.height)));
   const { t } = prepare(c, { w, h: 48, mean: [0.5, 0.5, 0.5], std: [0.5, 0.5, 0.5], bgr: true });
   const o = Object.values(await feed('ocr', t))[0], [, T, C] = o.dims;
   let text = '', last = 0, sum = 0, n = 0;
@@ -132,6 +132,7 @@ async function readLine(c) {
     if (k && k !== last) { text += DICT[k - 1] ?? ' '; sum += o.data[i * C + k]; n++; }
     last = k;
   }
+  if (plain) return { text: text.trim(), conf: n ? sum / n : 0 };
   return { text: text.toUpperCase().replace(/[^A-Z0-9ÄÖÜ.\- ]/g, '').trim(), conf: n ? sum / n : 0 };
 }
 function cropPlate(im, b, deg) {
@@ -162,6 +163,96 @@ async function readPlate(im, box, quick) {
     if (best.conf > 0.93) break;
   }
   return best;
+}
+
+// ---- read text: find lines (DBNet from PP-OCRv5), then read each one ----
+// Smallest rectangle around points, at any angle: { cx, cy, w, h, a } with w along the direction a.
+function tightBox(pts) {
+  pts = pts.slice().sort((p, q) => p[0] - q[0] || p[1] - q[1]); const turn = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+  const half = list => { const h = []; for (const p of list) { while (h.length > 1 && turn(h.at(-2), h.at(-1), p) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
+  const hull = pts.length > 2 ? [...half(pts), ...half(pts.reverse())] : pts; let best = null;
+  for (let i = 0; i < hull.length; i++) {
+    const p = hull[i], q = hull[(i + 1) % hull.length], a = Math.atan2(q[1] - p[1], q[0] - p[0]), c = Math.cos(a), s = Math.sin(a); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const [x, y] of hull) { const u = x * c + y * s, v = y * c - x * s; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); }
+    const w = x1 - x0, h = y1 - y0; if (!best || w * h < best.w * best.h) { const u = (x0 + x1) / 2, v = (y0 + y1) / 2; best = { cx: u * c - v * s, cy: u * s + v * c, w, h, a }; }
+  }
+  return best;
+}
+// Connected areas of a W x H map where on(i) is true: lists of pixel numbers.
+function areas(W, H, on) {
+  const seen = new Uint8Array(W * H), out = [];
+  for (let i = 0; i < W * H; i++) if (!seen[i] && on(i)) {
+    const a = [i]; seen[i] = 1;
+    for (let k = 0; k < a.length; k++) { const p = a[k], x = p % W; for (const [q, ok] of [[p - 1, x > 0], [p + 1, x < W - 1], [p - W, p >= W], [p + W, p < W * (H - 1)]]) if (ok && !seen[q] && on(q)) { seen[q] = 1; a.push(q); } }
+    out.push(a);
+  }
+  return out;
+}
+const edge = (a, W) => { const lo = new Map(), hi = new Map(); for (const p of a) { const y = Math.floor(p / W), x = p % W; if (!(lo.get(y) <= x)) lo.set(y, x); if (!(hi.get(y) >= x)) hi.set(y, x); } return [...lo].flatMap(([y, x]) => [[x, y], [x, y + 1], [hi.get(y) + 1, y], [hi.get(y) + 1, y + 1]]); };
+function cutLine(im, r) {
+  const k = Math.max(1, 48 / r.h), c = new OffscreenCanvas(Math.max(1, Math.round(r.w * k)), Math.max(1, Math.round(r.h * k))), x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+  x.translate(c.width / 2, c.height / 2); x.scale(k, k); x.rotate(-r.a); x.drawImage(im, -r.cx, -r.cy); return c;
+}
+async function readText(im, side, floor) {
+  const k = Math.min(side / Math.max(im.width, im.height), 3), w = Math.max(32, Math.round(im.width * k / 32) * 32), h = Math.max(32, Math.round(im.height * k / 32) * 32);
+  const p = prepare(im, { w, h, bgr: true, mean: IN.mean, std: IN.std }), d = Object.values(await feed('textdet', p.t))[0].data, out = [];
+  for (const a of areas(w, h, i => d[i] > 0.3)) {
+    if (a.length < 12) continue; let s = 0; for (const i of a) s += d[i]; if (s / a.length < 0.55) continue;
+    const r = tightBox(edge(a, w).map(([x, y]) => [x / p.kx, y / p.ky])), grow = r.w * r.h * 1.6 / (2 * (r.w + r.h)); r.w += 2 * grow; r.h += 2 * grow;
+    if (r.h > r.w * 1.4) { [r.w, r.h] = [r.h, r.w]; r.a += Math.PI / 2; }        // the long side is the reading direction
+    while (r.a > Math.PI / 2 + 0.01) r.a -= Math.PI; while (r.a < -Math.PI / 2 - 0.01) r.a += Math.PI;
+    if (r.w < r.h * 1.4) { while (r.a > Math.PI / 4) { r.a -= Math.PI / 2; [r.w, r.h] = [r.h, r.w]; } while (r.a < -Math.PI / 4) { r.a += Math.PI / 2; [r.w, r.h] = [r.h, r.w]; } }
+    if (r.h < 5) continue;
+    let t = await readLine(cutLine(im, r), true);
+    if (t.conf < 0.8) { const turned = await readLine(cutLine(im, { ...r, a: r.a + Math.PI }), true); if (turned.conf > t.conf + 0.1) { t = turned; r.a += Math.PI; } }   // upside down
+    if (!t.text || t.conf < floor) continue;
+    const c = Math.abs(Math.cos(r.a)), q = Math.abs(Math.sin(r.a)), bw = r.w * c + r.h * q, bh = r.w * q + r.h * c;
+    out.push({ cls: 0, score: t.conf, text: t.text, conf: t.conf, turn: r, box: [r.cx - bw / 2, r.cy - bh / 2, bw, bh] });
+  }
+  return out;
+}
+
+// ---- cut out one object at a tapped point (SlimSAM) ----
+let whole = null;          // the photo and what the model saw in it
+async function see(im, src) {
+  const p = prepare(im, { w: 1024, h: 1024, fit: 'corner', mean: IN.mean, std: IN.std }, src), r = await S.cutenc.run({ pixel_values: p.t });
+  return { im, k: p.kx, x: src ? src[0] : 0, y: src ? src[1] : 0, w: src ? src[2] : im.width, h: src ? src[3] : im.height, r };
+}
+async function masksAt(v, x, y) {
+  const r = await S.cutdec.run({ input_points: new ort.Tensor('float32', Float32Array.of((x - v.x) * v.k, (y - v.y) * v.k), [1, 1, 1, 2]), input_labels: new ort.Tensor('int64', BigInt64Array.of(1n), [1, 1, 1]), image_embeddings: v.r.image_embeddings, image_positional_embeddings: v.r.image_positional_embeddings });
+  return [0, 1, 2].map(i => ({ score: r.iou_scores.data[i], d: r.pred_masks.data.subarray(i * 65536, (i + 1) * 65536), v })).map(m => shape(m, x, y)).filter(Boolean);
+}
+// Mask values (256 x 256) -> one connected area on a finer grid, with its place and size in photo pixels.
+function shape({ score, d, v }, tx, ty) {
+  const c = 4 / v.k, W = Math.min(256, Math.ceil(v.w / c)), H = Math.min(256, Math.ceil(v.h / c)); let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[y * 256 + x] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null; x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W - 1, x1 + 1); y1 = Math.min(H - 1, y1 + 1);
+  const n = Math.max(1, Math.min(8, Math.floor(900 / Math.max(x1 - x0, y1 - y0)))), w = (x1 - x0 + 1) * n, h = (y1 - y0 + 1) * n, on = new Uint8Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const u = Math.max(0, Math.min(W - 1, x0 + (i + 0.5) / n - 0.5)), q = Math.max(0, Math.min(H - 1, y0 + (j + 0.5) / n - 0.5)), a = Math.floor(u), b = Math.floor(q), a1 = Math.min(W - 1, a + 1), b1 = Math.min(H - 1, b + 1), f = u - a, g = q - b;
+    on[j * w + i] = (d[b * 256 + a] * (1 - f) + d[b * 256 + a1] * f) * (1 - g) + (d[b1 * 256 + a] * (1 - f) + d[b1 * 256 + a1] * f) * g > 0;
+  }
+  const s = c / n, ox = v.x + x0 * c, oy = v.y + y0 * c, at = Math.floor((ty - oy) / s) * w + Math.floor((tx - ox) / s), parts = areas(w, h, i => on[i]); if (!parts.length) return null;
+  const a = (on[at] && parts.find(p => p.includes(at))) || parts.reduce((p, q) => q.length > p.length ? q : p), map = new Uint8Array(w * h); for (const i of a) map[i] = 1;
+  const rect = tightBox(edge(a, w).map(([x, y]) => [ox + x * s, oy + y * s])); if (rect.h > rect.w) { [rect.w, rect.h] = [rect.h, rect.w]; rect.a += Math.PI / 2; }
+  let bx = w, by = h, bx1 = 0, by1 = 0; for (const i of a) { const x = i % w, y = Math.floor(i / w); bx = Math.min(bx, x); bx1 = Math.max(bx1, x + 1); by = Math.min(by, y); by1 = Math.max(by1, y + 1); }
+  return { score, area: a.length * s * s, rect, box: [ox + bx * s, oy + by * s, (bx1 - bx) * s, (by1 - by) * s], mask: { x: ox, y: oy, s, w, h, map } };
+}
+const overlapBox = (a, b) => iou(a.box, b.box) * Math.min(a.area, b.area) / Math.max(a.area, b.area);
+const isRound = m => m.rect.h / m.rect.w > 0.8 && Math.abs(m.area / (m.rect.w * m.rect.h) - Math.PI / 4) < 0.04 ? 1 : 0;
+// `other` steps through the outlines the model offers: the part, the whole object, a detail.
+// `round`: a coin is expected, so take the largest round outline and not the ring inside it.
+async function cutOut(x, y, other = 0, round = false) {
+  const all = (await masksAt(whole, x, y)).filter(m => m.area < whole.w * whole.h * 0.9).sort((a, b) => b.score - a.score), kinds = [];
+  for (const m of all) if (!kinds.some(q => overlapBox(m, q) > 0.8)) kinds.push(m);
+  if (round) kinds.sort((a, b) => isRound(b) * b.area - isRound(a) * a.area);
+  if (!kinds.length) return null; let m = kinds[other % kinds.length]; const side = Math.max(m.box[2], m.box[3]);
+  if (side < Math.max(whole.w, whole.h) * 0.1) {        // small object: look again, closer, for an exact edge
+    const z = Math.max(side * 1.6, 96), sx = Math.max(0, Math.min(whole.w - z, m.box[0] + m.box[2] / 2 - z / 2)), sy = Math.max(0, Math.min(whole.h - z, m.box[1] + m.box[3] / 2 - z / 2));
+    const near = await see(whole.im, [sx, sy, Math.min(z, whole.w), Math.min(z, whole.h)]), best = (await masksAt(near, x, y)).sort((a, b) => overlapBox(b, m) - overlapBox(a, m))[0];
+    if (best && overlapBox(best, m) > 0.7) m = best;
+  }
+  return { ...m, kinds: kinds.length, round: !!isRound(m) && m.rect.h / m.rect.w > 0.9 };
 }
 
 // ---- surface check ----
@@ -273,6 +364,7 @@ const COMMANDS = {
   async run({ task, id, input, output, threshold, image, quick, examples, gpu }) {
     const t0 = performance.now(); let res;
     if (task === 'surface') { if (!bank) throw new Error('Teach the good parts first.'); res = await compare(await features(image), bank); }
+    else if (task === 'text') res = { items: await readText(image, 1280, threshold) };
     else if (task === 'count') res = { items: await countLike(image, examples, threshold, 640, gpu) };
     else {
       const p = prepare(image, input), items = DECODE[output](await feed(id, p.t), input, p, image, threshold);
@@ -281,6 +373,8 @@ const COMMANDS = {
     }
     const ms = performance.now() - t0; image.close(); return { ...res, ms };
   },
+  async see({ image }) { const t0 = performance.now(); whole?.im.close(); whole = await see(image); return performance.now() - t0; },
+  async cut({ x, y, other, round }) { const t0 = performance.now(), item = await cutOut(x, y, other, round); return { item, ms: performance.now() - t0 }; },
   async teach({ images }) {
     const fs = []; for (const im of images) { fs.push(await features(im)); im.close(); postMessage({ progress: fs.length }); }
     // Each good photo is judged by the others: the worst of them sets the limit.
