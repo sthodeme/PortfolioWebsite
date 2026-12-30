@@ -10,11 +10,11 @@ function iou(a, b) {
   const y = Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
   return x * y / (area(a) + area(b) - x * y || 1);
 }
-function nms(items, limit = 0.5) {
+function nms(items, limit = 0.5, most = 200) {
   const keep = [];
   for (const a of items.sort((p, q) => q.score - p.score))
     if (!keep.some(b => b.cls === a.cls && iou(a.box, b.box) > limit)) keep.push(a);
-  return keep.slice(0, 200);
+  return keep.slice(0, most);
 }
 
 // Image -> tensor, as the model description asks for it.
@@ -166,8 +166,8 @@ async function readPlate(im, box, quick) {
 
 // ---- surface check ----
 const Z = 448, G = 32, F = 384, IN = { w: Z, h: Z, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225] };
-async function features(im) {
-  const r = await feed('dino', prepare(im, IN).t), f = Object.values(r)[0].data.slice(F);
+async function features(im, fit) {
+  const r = await feed('dino', prepare(im, { ...IN, fit }).t), f = Object.values(r)[0].data.slice(F);
   for (let i = 0; i < G * G; i++) {
     let n = 0; for (let j = 0; j < F; j++) n += f[i * F + j] ** 2;
     n = Math.sqrt(n) || 1; for (let j = 0; j < F; j++) f[i * F + j] /= n;
@@ -184,6 +184,48 @@ async function compare(f, b) {
   const r = await S.match.run({ a: new ort.Tensor('float32', f, [G * G, F]), b: new ort.Tensor('float32', b, [F, b.length / F]) });
   const map = Float32Array.from(r.y.data, v => 1 - v), top = [...map].sort((a, b) => b - a).slice(0, 10);
   return { map, score: top.reduce((a, b) => a + b, 0) / 10 };
+}
+
+// ---- count similar objects (GeCo2) ----
+// `examples` are boxes around one to three of the objects. The picture is scaled so that they are at most 80 pixels wide, as in training.
+async function countLike(im, examples, floor, most = 1024) {
+  const side = v => Math.max(512, Math.ceil(v / 32) * 32), big = most / Math.max(im.width, im.height);
+  const size = examples.reduce((n, b) => n + (b[2] + b[3]) / 2, 0) / examples.length, k = big * Math.min(1, 80 / (size * big));
+  const sw = Math.max(1, Math.floor(im.width * k)), sh = Math.max(1, Math.floor(im.height * k)), W = side(sw), H = side(sh);
+  const small = new OffscreenCanvas(sw, sh), x = small.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, sw, sh);
+  const { t } = prepare(small, { w: W, h: H, fit: 'none', mean: IN.mean, std: IN.std }, [0, 0, W, H]);
+  const ex = new ort.Tensor('float32', Float32Array.from(examples.flatMap(b => [b[0] * k, b[1] * k, (b[0] + b[2]) * k, (b[1] + b[3]) * k])), [1, examples.length, 4]);
+  const r = await S.count.run({ image: t, exemplars: ex }), [, R, C] = r.objectness.dims, o = r.objectness.data, d = r.offsets.data;
+  let top = 0; for (const v of o) if (v > top) top = v;
+  const out = [];
+  for (let y = 0; y < R && top > 0; y++) next: for (let c = 0; c < C; c++) {
+    const i = y * C + c, v = o[i]; if (v <= top * floor) continue;
+    for (let a = Math.max(0, y - 1); a <= Math.min(R - 1, y + 1); a++) for (let b = Math.max(0, c - 1); b <= Math.min(C - 1, c + 1); b++) if (o[a * C + b] > v) continue next;
+    const cx = c * W / C, cy = y * H / R, x0 = Math.max(0, cx - d[i * 4]), y0 = Math.max(0, cy - d[i * 4 + 1]), x1 = Math.min(W, cx + d[i * 4 + 2]), y1 = Math.min(H, cy + d[i * 4 + 3]);
+    out.push({ cls: 0, score: v / top, box: [x0 / k, y0 / k, (x1 - x0) / k, (y1 - y0) / k] });
+  }
+  const found = nms(out, 0.5, 5000).filter(i => i.box[0] + i.box[2] / 2 < im.width && i.box[1] + i.box[3] / 2 < im.height);
+  // An example is one of the objects, so it counts even when the model did not mark it.
+  const inside = (i, b) => { const x = i.box[0] + i.box[2] / 2, y = i.box[1] + i.box[3] / 2; return x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]; };
+  for (const b of examples) { const hit = found.filter(i => inside(i, b) || iou(i.box, b) > 0.3).sort((p, q) => iou(q.box, b) - iou(p.box, b))[0]; if (hit) hit.score = 1; else found.push({ cls: 0, score: 1, box: [...b] }); }
+  if (S.dino) await kinds(im, examples, found);
+  return found;
+}
+// GeCo2 also finds things that only resemble the example. DINOv2 compares the look inside the boxes (`same`, up to 1),
+// and where the likeness drops by a clear step, everything below it is marked as something else (`other`).
+async function kinds(im, examples, found) {
+  const k = Z / Math.max(im.width, im.height), f = await features(im, 'corner');
+  const look = b => {
+    const v = new Float32Array(F), cell = Z / G, x0 = (b[0] + b[2] * 0.1) * k / cell, x1 = (b[0] + b[2] * 0.9) * k / cell, y0 = (b[1] + b[3] * 0.1) * k / cell, y1 = (b[1] + b[3] * 0.9) * k / cell;
+    for (let y = Math.max(0, Math.floor(y0)); y < Math.min(G, y1); y++) for (let x = Math.max(0, Math.floor(x0)); x < Math.min(G, x1); x++) {
+      const w = (Math.min(x + 1, x1) - Math.max(x, x0)) * (Math.min(y + 1, y1) - Math.max(y, y0)), i = (y * G + x) * F; for (let j = 0; j < F; j++) v[j] += w * f[i + j];
+    }
+    const n = Math.hypot(...v) || 1; return v.map(a => a / n);
+  };
+  const ex = examples.map(look);
+  for (const i of found) { const v = look(i.box); i.same = Math.max(...ex.map(e => e.reduce((a, q, j) => a + q * v[j], 0))); }
+  const s = found.filter(i => i.score > 0.125).map(i => i.same).sort((a, b) => b - a), step = s.findIndex((v, n) => n && v < 0.7 && s[n - 1] - v >= 0.15);
+  if (step > 0) for (const i of found) i.other = i.same < (s[step - 1] + s[step]) / 2;
 }
 
 const COMMANDS = {
@@ -220,9 +262,10 @@ const COMMANDS = {
     const seen = outs.map(o => `${o.name} [${o.dims.join(' × ')}]`).join(', ');
     return output ? { input, output, classes, seen, freeSize: !d(sh[nhwc ? 1 : 2]) } : { problem: `The output of this model is not one I know (${seen}). Known are DETR, YOLO (v5 to v11), ready boxes with 6 values, and classification.` };
   },
-  async run({ task, id, input, output, threshold, image, quick }) {
+  async run({ task, id, input, output, threshold, image, quick, examples, side }) {
     const t0 = performance.now(); let res;
     if (task === 'surface') { if (!bank) throw new Error('Teach the good parts first.'); res = await compare(await features(image), bank); }
+    else if (task === 'count') res = { items: await countLike(image, examples, threshold, side) };
     else {
       const p = prepare(image, input), items = DECODE[output](await feed(id, p.t), input, p, image, threshold);
       if (task === 'plates') for (const it of items.slice(0, 8)) Object.assign(it, await readPlate(image, it.box, quick));

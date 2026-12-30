@@ -22,6 +22,13 @@ window.CATALOG = [
     ],
   },
   {
+    id: 'count', task: 'count', icon: '#', title: 'Count similar objects',
+    tagline: 'Draw a box around one object in a photo. Everything that looks like it is marked and counted.',
+    note: 'Check the marks before you use the number. Objects that are very small, overlap or are hidden are often missed, and very similar parts, such as nuts and washers, may be counted together.',
+    threshold: 0.125, thresholdMax: 0.6, samples: ['chickpeas.jpg', 'coins.jpg', 'nuts-drawn.jpg'], examples: { 'chickpeas.jpg': [[376, 358, 54, 49]], 'coins.jpg': [[262, 54, 98, 98]] },
+    models: [{ id: 'count', name: 'GeCo2 + DINOv2', full: 'GeCo2 and DINOv2 Small', mb: 101.5, licence: 'MIT, Apache 2.0', extra: ['dino'], source: 'https://huggingface.co/theys/geco2-int8-onnx' }],
+  },
+  {
     id: 'surface', task: 'surface', icon: '◍', title: 'Surface check',
     tagline: 'Learns from photos of good parts, then marks what looks different: scratches, bent pins, missing pieces.',
     note: 'Keep camera, light and part position the same for all photos. Anything unusual is marked, not only defects.',
