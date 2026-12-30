@@ -67,7 +67,7 @@ async function gallery() {
 // ---------- tool screen ----------
 function open(tool) {
   leave(); $('#back').hidden = false; document.title = tool.title + ' – Vision Toolbox'; scrollTo(0, 0);
-  const st = { model: tool.models.find(m => m.photo) || tool.models[0], chosen: false, live: null, threshold: tool.threshold ?? 0.5, off: new Set(), blur: true, wait: 5, sens: 1, src: null, res: null, log: [], plates: [], part: null, run: 0, facing: 'environment', name: 'result' };
+  const st = { model: tool.models.find(m => m.photo) || tool.models[0], chosen: false, live: null, most: 0, multi: false, checked: [], threshold: tool.threshold ?? 0.5, off: new Set(), blur: true, wait: 5, sens: 1, src: null, res: null, log: [], plates: [], part: null, run: 0, facing: 'environment', name: 'result' };
   const canvas = el('canvas', { hidden: true }), ctx = canvas.getContext('2d');
   const empty = el('p', { className: 'empty', textContent: tool.task === 'surface' ? 'First teach the app with photos of good parts, then check a photo.' : 'Choose a photo, a video or the camera to start. You can also drop a file here.' });
   const stage = el('div', { className: 'stage' }, empty, canvas), status = el('p', { className: 'status', role: 'status' }), bar = el('progress', { hidden: true, max: 1 });
@@ -142,7 +142,8 @@ function open(tool) {
       x.putImageData(d, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(m, 0, 0, f.width, f.height); return;
     }
     if (tool.task === 'classify') return;
-    for (const i of r.items.filter(visible)) {
+    const list = r.items.filter(visible);
+    for (const i of list) {
       const [x, y, w, h] = i.box;
       if (tool.task === 'faces' && st.blur) { blurBox(f, x, y, w, h); continue; }
       const c = tool.task === 'fall' ? (i.lying ? '#D1483A' : '#2F9E62') : COLORS[i.cls % COLORS.length]; ctx.strokeStyle = ctx.fillStyle = c;
@@ -151,6 +152,7 @@ function open(tool) {
       const t = tool.task === 'plates' ? (i.text || 'not readable') : tool.task === 'fall' ? (i.lying ? 'lying down' : 'upright or sitting') : `${label(i)} ${pct(i.score)}`;
       const tw = ctx.measureText(t).width + 8 * u, ty = y > 20 * u ? y - 20 * u : y; ctx.fillRect(Math.min(x, f.width - tw), ty, tw, 20 * u); ctx.fillStyle = '#fff'; ctx.fillText(t, Math.min(x, f.width - tw) + 4 * u, ty + 2.5 * u);
     }
+    if (list.length) { const t = `Total: ${list.length}`; ctx.font = `600 ${18 * u}px system-ui, sans-serif`; const tw = ctx.measureText(t).width + 16 * u; ctx.fillStyle = 'rgba(26,22,18,.85)'; ctx.fillRect(8 * u, f.height - 36 * u, tw, 28 * u); ctx.fillStyle = '#fff'; ctx.fillText(t, 16 * u, f.height - 31 * u); }
   }
   const BONES = [[5, 6], [5, 7], [7, 9], [6, 8], [8, 10], [5, 11], [6, 12], [11, 12], [11, 13], [13, 15], [12, 14], [14, 16]];
   function blurBox(f, x, y, w, h) {   // coarse blocks: cannot be turned back like a light blur
@@ -163,7 +165,8 @@ function open(tool) {
   // ----- what a result adds to the lists -----
   let floorSince = null, floorLast = 0, event = null;
   function record(t, live) {
-    const items = shown();
+    const items = shown(); st.most = Math.max(st.most, items.length); st.multi = live;
+    if (tool.task === 'surface') st.checked.push(st.res.score);
     if (tool.task === 'plates') {
       for (const i of items) {
         const key = (i.text || '').replace(/[^A-Z0-9ÄÖÜ]/g, ''); if (key.length < 3) continue;
@@ -184,7 +187,7 @@ function open(tool) {
     }
   }
   const near = (a, b) => { if (a === b) return true; if (a.length !== b.length || a.length < 5) return false; let d = 0; for (let i = 0; i < a.length; i++) d += a[i] !== b[i]; return d <= 1; };
-  const reset = () => { st.log = []; floorSince = null; event = null; };
+  const reset = () => { st.most = 0; st.log = []; floorSince = null; event = null; };
 
   // ----- sources -----
   async function photo(file, name) {
@@ -218,7 +221,7 @@ function open(tool) {
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: st.facing, width: { ideal: 1280 } }, audio: false });
       if (run !== st.run) return s.getTracks().forEach(t => t.stop()); stream = s;
-      const v = el('video', { muted: true, playsInline: true, srcObject: s }); await v.play(); auto(true); st.src = st.res = null; st.live = { video: v, items: [] }; st.live.raf = requestAnimationFrame(paint);
+      const v = el('video', { muted: true, playsInline: true, srcObject: s }); await v.play(); auto(true); st.src = st.res = null; st.most = 0; st.live = { video: v, items: [] }; st.live.raf = requestAnimationFrame(paint);
       flipBtn.hidden = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput').length < 2;
       stopBtn.hidden = false; await load(); reset(); const t0 = performance.now(); let avg = 0;
       while (run === st.run) {
@@ -232,12 +235,22 @@ function open(tool) {
   }
 
   // ----- results -----
+  const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+  function totals(items) {
+    const line = (big, small) => el('p', { className: 'total' }, el('strong', { textContent: big }), small ? ' ' + small : null), most = st.multi && st.most > 0 ? `Most in one picture: ${st.most}` : '';
+    if (tool.task === 'surface') { const bad = st.checked.filter(s => s > limit()).length, n = st.checked.length; return line(`Total: ${many(n, 'picture', 'pictures')} checked`, `${n - bad} good, ${bad} different`); }
+    if (tool.task === 'plates') return line(`Total: ${many(st.plates.length, 'number plate', 'number plates')} in the list`);
+    if (tool.task === 'faces') return line(`Total: ${many(items.length, 'face', 'faces')}`, most);
+    if (tool.task === 'fall') { const n = items.filter(i => i.lying).length; return line(`Total: ${many(items.length, 'person', 'people')}, ${n} lying down`, st.multi ? many(st.log.length, 'event', 'events') + ' logged' : ''); }
+    if (tool.task === 'detect') return line(`Total: ${many(items.length, 'object', 'objects')}`, most);
+    return null;
+  }
   let tableAt = 0, tableTimer;
   function table() { clearTimeout(tableTimer); const wait = 400 - (performance.now() - tableAt); if (wait > 0 && !stopBtn.hidden) tableTimer = setTimeout(renderTable, wait); else renderTable(); }
   const rows = (head, body) => el('table', {}, el('thead', {}, el('tr', {}, ...head.map(h => el('th', { textContent: h })))), el('tbody', {}, ...body.map(r => el('tr', {}, ...r.map(c => { const d = el('td'); d.append(c); return d; })))));
   function renderTable() {
     tableAt = performance.now(); if (results.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
-    if (!st.res) return; const out = [], items = shown();
+    if (!st.res) return; const items = shown(), out = [totals(items)].filter(Boolean);
     if (tool.task === 'surface') { const bad = st.res.score > limit(); out.push(el('span', { className: 'verdict ' + (bad ? 'bad' : 'ok'), textContent: bad ? 'Looks different' : 'Looks good' }), rows(['Difference', 'Limit'], [[st.res.score.toFixed(3), limit().toFixed(3)]])); }
     else if (tool.task === 'plates') {
       out.push(st.plates.length ? rows(['Number plate', 'Sure', 'Seen', ''], st.plates.map(p => { const i = el('input', { type: 'text', value: p.text, ariaLabel: 'Number plate text' }); i.oninput = () => { p.text = i.value; p.key = i.value.toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, ''); p.edited = true; }; return [i, p.edited ? 'corrected' : pct(p.conf), String(p.seen), el('button', { type: 'button', className: 'link', textContent: 'Remove', onclick: () => { st.plates.splice(st.plates.indexOf(p), 1); renderTable(); } })]; })) : el('p', { textContent: items.length ? 'A plate was found, but the text could not be read.' : 'No number plate found.' }));
@@ -275,7 +288,7 @@ function open(tool) {
   if (tool.task === 'fall') controls.push(slider('Log after lying down for', 1, 30, 1, st.wait, v => v + ' s', v => { st.wait = v; }));
   if (tool.task === 'surface') {
     const list = el('select', { ariaLabel: 'Learned part' }), del = btn('Forget this part', async () => { if (!st.part) return; await store('parts', 'readwrite', s => s.delete(st.part.name)); st.part = null; fill(); });
-    const use = async p => { st.part = p; if (p) { await engine(); const data = p.bank.slice(); await send('setBank', { data }, [data.buffer]); } };
+    const use = async p => { st.part = p; st.checked = []; if (p) { await engine(); const data = p.bank.slice(); await send('setBank', { data }, [data.buffer]); } };
     const fill = async name => { const ps = await all('parts'); list.replaceChildren(el('option', { value: '', textContent: ps.length ? 'Choose a part' : 'Nothing learned yet' }), ...ps.map(p => el('option', { value: p.name, textContent: `${p.name} (${p.count} photos)` }))); if (name) list.value = name; del.hidden = !list.value; list.onchange = async () => { await use(ps.find(p => p.name === list.value)); del.hidden = !list.value; }; };
     const teach = async (files, name) => {
       if (files.length < 5) return toast('Choose at least 5 photos of good parts. 20 is better.'); if (files.length > 40) { files = files.slice(0, 40); toast('Using the first 40 photos.'); }
@@ -284,7 +297,7 @@ function open(tool) {
         await load(); const images = []; for (const f of files) images.push(await createImageBitmap(f, { resizeWidth: 448, resizeHeight: 448, resizeQuality: 'high', imageOrientation: 'from-image' }));
         bar.hidden = false; onStep = n => { bar.value = n / files.length; say(`Learning from good photo ${n} of ${files.length}…`); };
         const r = await send('teach', { images }, images); onStep = null; bar.hidden = true;
-        const p = { name, count: files.length, bank: r.bank, limit: r.limit }; st.part = p;
+        const p = { name, count: files.length, bank: r.bank, limit: r.limit }; st.part = p; st.checked = [];
         await store('parts', 'readwrite', s => s.put(p)).catch(() => toast('Learned, but it could not be saved for next time.')); await fill(name); if (run === st.run) say(`Learned "${name}" from ${files.length} photos. Now check a photo.`);
       } catch (e) { bar.hidden = true; say(e.message); }
     };
